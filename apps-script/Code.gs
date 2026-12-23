@@ -87,6 +87,24 @@ function siapkan() {
   return 'Siap. Isi ADMIN_PASSWORD di tab PENGATURAN, lalu terapkan sebagai aplikasi web.';
 }
 
+/** Jalankan dari editor untuk mengecek sambungan ke KATALOG dan HPP KASIR. Hasilnya terlihat di Log eksekusi. */
+function cekSambungan() {
+  CacheService.getScriptCache().removeAll(['set', 'hpp', 'kat_n']);
+  var set = settings_(), hasil = [];
+  try {
+    var k = katalog_();
+    var aktif = k.items.filter(function (x) { return x.s !== 'NONAKTIF'; }).length;
+    hasil.push('KATALOG OK: ' + k.items.length + ' barang (' + aktif + ' aktif). Contoh: ' + (k.items[0] ? k.items[0].sku + ' ' + k.items[0].n : '-'));
+  } catch (e) { hasil.push('KATALOG GAGAL: ' + e.message + ' (cek KATALOG_ID = ' + set.KATALOG_ID + ' dan akses akun ini ke file itu)'); }
+  try {
+    var h = hppMap_();
+    hasil.push('HPP KASIR OK: ' + Object.keys(h).length + ' barang punya HPP.');
+  } catch (e) { hasil.push('HPP KASIR GAGAL: ' + e.message + ' (cek HPP_ID = ' + set.HPP_ID + ' dan akses Pelihat untuk akun ini)'); }
+  hasil.push(set.ADMIN_PASSWORD ? 'ADMIN_PASSWORD sudah diisi.' : 'ADMIN_PASSWORD BELUM diisi di tab PENGATURAN.');
+  Logger.log(hasil.join('\n'));
+  return hasil.join('\n');
+}
+
 /* ======================= HTTP ======================= */
 
 function doGet(e) {

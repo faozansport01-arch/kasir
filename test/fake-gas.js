@@ -46,11 +46,11 @@ function makeEnv(external) {
   const cache = new Map();
   const ctx = {
     SpreadsheetApp: { getActiveSpreadsheet: () => main, openById: id => { if (!external[id]) throw new Error('File tidak ditemukan ' + id); return external[id]; } },
-    CacheService: { getScriptCache: () => ({ get: k => cache.has(k) ? cache.get(k) : null, put: (k, v) => cache.set(k, v), putAll: o => Object.entries(o).forEach(([k, v]) => cache.set(k, v)), remove: k => cache.delete(k) }) },
+    CacheService: { getScriptCache: () => ({ get: k => cache.has(k) ? cache.get(k) : null, put: (k, v) => cache.set(k, v), putAll: o => Object.entries(o).forEach(([k, v]) => cache.set(k, v)), remove: k => cache.delete(k), removeAll: a => a.forEach(k => cache.delete(k)) }) },
     LockService: { getScriptLock: () => ({ waitLock() { }, releaseLock() { } }) },
     ContentService: { MimeType: { JSON: 'json' }, createTextOutput: s => ({ s, setMimeType() { return this; } }) },
     Utilities: { DigestAlgorithm: { MD5: 'md5' }, computeDigest: (a, s) => [...crypto.createHash('md5').update(s).digest()], base64EncodeWebSafe: b => Buffer.from(b.map(x => x & 255)).toString('base64url') },
-    console, Date, JSON, Math, Object, String, Number, Array, Error
+    Logger: { log: console.log }, console, Date, JSON, Math, Object, String, Number, Array, Error
   };
   vm.createContext(ctx);
   vm.runInContext(fs.readFileSync(path.join(__dirname, '../apps-script/Code.gs'), 'utf8'), ctx);

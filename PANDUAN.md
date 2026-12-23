@@ -33,6 +33,8 @@ Buka tab **PENGATURAN**:
 - **KATALOG_ID** dan **HPP_ID** sudah terisi. Akun konten harus punya akses ke kedua file itu: Editor untuk KATALOG, minimal Pelihat untuk HPP KASIR.
 - Isi alamat dan kontak toko untuk struk, kalau mau.
 
+**Cek sambungan ke KATALOG dan HPP:** di editor Apps Script, pilih fungsi **cekSambungan**, lalu klik **▶ Jalankan**. Hasilnya muncul di **Log eksekusi** di bagian bawah. Kalau tertulis `KATALOG OK: 1728 barang` dan `HPP KASIR OK`, berarti sambungannya sudah benar.
+
 Buka tab **KARYAWAN**. Daftar kasir kedua toko sudah terisi. Kalau ada karyawan keluar, ganti STATUS menjadi `NONAKTIF`. Jangan hapus barisnya.
 
 ### 1d. Terapkan sebagai aplikasi web
