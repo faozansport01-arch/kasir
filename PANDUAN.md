@@ -1,0 +1,110 @@
+# Panduan pasang Kasir Faozansport
+
+Waktu yang dibutuhkan: sekitar 30 menit. Tidak perlu paham kode, cukup ikuti urutannya.
+
+Ada 3 bagian:
+
+1. **Server** (Google Apps Script) di akun konten `faozansport.contentcreator@gmail.com`
+2. **Aplikasi web** di GitHub Pages (repo ini)
+3. **Daftarkan perangkat** (PC kasir, HP karyawan, admin)
+
+---
+
+## 1. Server (Google Apps Script)
+
+Masuk ke Google dengan akun **faozansport.contentcreator@gmail.com**.
+
+### 1a. Buat spreadsheet kasir
+1. Buka https://sheets.new, lalu beri nama **KASIR FAOZANSPORT**.
+2. Klik menu **Ekstensi › Apps Script**.
+3. Di editor yang terbuka, hapus semua isi file `Code.gs`.
+4. Buka file [`apps-script/Code.gs`](apps-script/Code.gs) di repo ini, klik tombol **Copy raw file**, lalu tempel ke editor.
+5. Klik ikon roda gigi **Setelan project**, centang **Tampilkan file manifes "appsscript.json"**. Kembali ke editor, buka `appsscript.json`, lalu ganti isinya dengan isi [`apps-script/appsscript.json`](apps-script/appsscript.json).
+6. Klik **Simpan** (ikon disket).
+
+### 1b. Siapkan tab-tab spreadsheet
+1. Di editor Apps Script, pilih fungsi **siapkan** di daftar sebelah tombol ▶, lalu klik **▶ Jalankan**.
+2. Google akan meminta izin. Klik **Tinjau izin**, pilih akun konten, lalu **Lanjutan › Buka (tidak aman)**, lalu **Izinkan**. Peringatan ini wajar untuk script buatan sendiri.
+3. Kembali ke spreadsheet. Sekarang ada tab PENGATURAN, KARYAWAN, PERANGKAT, DATA, TRANSAKSI, ITEM, dan lainnya.
+
+### 1c. Isi pengaturan
+Buka tab **PENGATURAN**:
+- **ADMIN_PASSWORD**: wajib diisi. Ini password untuk tombol Admin di aplikasi. Jangan dibagikan ke kasir.
+- **KATALOG_ID** dan **HPP_ID** sudah terisi. Akun konten harus punya akses ke kedua file itu: Editor untuk KATALOG, minimal Pelihat untuk HPP KASIR.
+- Isi alamat dan kontak toko untuk struk, kalau mau.
+
+Buka tab **KARYAWAN**. Daftar kasir kedua toko sudah terisi. Kalau ada karyawan keluar, ganti STATUS menjadi `NONAKTIF`. Jangan hapus barisnya.
+
+### 1d. Terapkan sebagai aplikasi web
+1. Di editor Apps Script, klik **Terapkan › Penerapan baru**.
+2. Klik ikon roda gigi di samping "Pilih jenis", lalu pilih **Aplikasi web**.
+3. Isi:
+   - Deskripsi: `Kasir v1`
+   - Jalankan sebagai: **Saya (faozansport.contentcreator@gmail.com)**
+   - Yang memiliki akses: **Siapa saja**
+4. Klik **Terapkan**, lalu **salin URL aplikasi web** yang berakhiran `/exec`.
+5. Kirim URL itu ke Claude, atau isi sendiri di file `config.js` (langkah 2c).
+
+> "Siapa saja" di sini berarti server bisa dihubungi dari HP dan PC toko. Data tetap aman: server hanya melayani **perangkat yang sudah disetujui admin**, dan HPP hanya dikirim ke admin.
+
+**Kalau nanti `Code.gs` diperbarui:** tempel isi yang baru, lalu klik **Terapkan › Kelola penerapan › ✏️ Edit › Versi: Versi baru › Terapkan**. Dengan cara ini URL-nya tetap sama.
+
+---
+
+## 2. Aplikasi web (GitHub Pages)
+
+### 2a. Jadikan repo publik
+GitHub Pages gratis hanya untuk repo publik. Kode aplikasi tidak berisi data toko: semua data ada di spreadsheet.
+1. Buka https://github.com/faozansport01-arch/kasir/settings
+2. Gulir ke paling bawah, ke bagian **Danger Zone**, lalu klik **Change visibility › Change to public**.
+
+### 2b. Nyalakan GitHub Pages
+1. Buka https://github.com/faozansport01-arch/kasir/settings/pages
+2. Di bagian **Build and deployment**, isi Source: **Deploy from a branch**, Branch: **main**, folder **/ (root)**, lalu **Save**.
+3. Tunggu 1–2 menit. Alamat aplikasinya akan muncul:
+   **https://faozansport01-arch.github.io/kasir/**
+
+### 2c. Isi alamat server
+Buka file `config.js`, isi `API_URL` dengan URL `/exec` dari langkah 1d, lalu simpan (commit). Claude juga bisa mengisikannya.
+
+---
+
+## 3. Daftarkan perangkat
+
+### Admin (pertama kali)
+1. Buka https://faozansport01-arch.github.io/kasir/ di HP atau laptop admin.
+2. Klik **Saya admin (masuk dengan password)**, lalu isi ADMIN_PASSWORD.
+
+### PC / tablet kasir
+1. Buka link aplikasi di PC kasir.
+2. Pilih **Kasir toko**, pilih tokonya, lalu beri nama perangkat (misalnya "PC kasir depan").
+3. Klik **Kirim permintaan ke admin**. Akan muncul kode perangkat 4 huruf.
+4. Admin membuka **Admin › Approval › Perangkat baru**, mencocokkan kodenya, lalu klik **Setujui**.
+
+### HP karyawan (Stock Opname / cadangan kasir)
+1. Bagikan link aplikasi ke grup karyawan.
+2. Karyawan membuka link di HP. Di Chrome, pilih menu **⋮ › Tambahkan ke layar utama**. Di Safari, pilih **Bagikan › Tambah ke Layar Utama**.
+3. Pilih **HP Stock Opname karyawan**, pilih toko dan nama sendiri, lalu kirim.
+   HP yang dipakai sebagai **cadangan kasir** (kalau PC error atau mati listrik) didaftarkan sebagai **Kasir toko**.
+4. Admin menyetujui, bisa juga lewat **Setujui semua permintaan**.
+
+Kalau HP hilang atau karyawan keluar: buka **Admin › Approval › Perangkat aktif**, lalu klik **Cabut**.
+
+---
+
+## Cara kerja data
+
+- Semua perubahan (transaksi, kas, SO, dan lainnya) disimpan di perangkat lalu langsung dikirim ke tab **DATA**. Kalau internet putus, data menunggu di perangkat dan dikirim otomatis saat online. Statusnya terlihat di tombol "● Online · N menunggu kirim".
+- Tab TRANSAKSI, ITEM, KAS, TUTUP KAS, SETORAN, PENGELUARAN, LOSS SALE, MUTASI, SO INPUT, SO LOG, dan STOK AWAL dibuat otomatis dan mudah dibaca. **Jangan mengedit tab DATA.**
+- HPP terkunci per transaksi di tab ITEM, diambil dari HPP KASIR saat transaksi masuk.
+- Harga dan barang diambil dari KATALOG. Kalau KATALOG berubah, tombol **Data barang · Perbarui** di aplikasi berubah merah.
+
+## Kalau ada masalah
+
+| Tampilan | Artinya | Yang dilakukan |
+|---|---|---|
+| "Alamat server belum diisi" | `config.js` belum diisi | Isi `API_URL` (langkah 2c) |
+| Tombol merah "Offline" | Internet putus atau server tidak tersambung | Tetap bisa jualan, data dikirim saat online |
+| "Menunggu persetujuan admin" | Perangkat baru | Admin menyetujui di Approval |
+| "Password admin salah" | ADMIN_PASSWORD beda | Cek tab PENGATURAN (perubahan terbaca setelah ±1 menit) |
+| Data barang kosong | Akun konten belum punya akses ke KATALOG | Bagikan file KATALOG ke akun konten |
