@@ -105,6 +105,23 @@ function cekSambungan() {
   return hasil.join('\n');
 }
 
+/** Jalankan dari editor untuk mengecek sambungan ke KATALOG dan HPP. Hasil ada di Log eksekusi. */
+function cekKoneksi() {
+  CacheService.getScriptCache().removeAll(['set', 'kat_n', 'hpp']);
+  var hasil = [];
+  try {
+    var k = katalog_();
+    var aktif = k.items.filter(function (x) { return x.s !== 'NONAKTIF'; }).length;
+    hasil.push('KATALOG OK: ' + k.items.length + ' barang (' + aktif + ' aktif). Contoh: ' + (k.items[0] ? k.items[0].sku + ' - ' + k.items[0].n + ' - Sportsmart Rp' + k.items[0].sm : '-'));
+  } catch (e) { hasil.push('KATALOG GAGAL: ' + e.message); }
+  try {
+    var h = hppMap_();
+    hasil.push('HPP OK: ' + Object.keys(h).length + ' barang punya HPP');
+  } catch (e) { hasil.push('HPP GAGAL: ' + e.message); }
+  hasil.forEach(function (x) { console.log(x); });
+  return hasil.join('\n');
+}
+
 /* ======================= HTTP ======================= */
 
 function doGet(e) {
