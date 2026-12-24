@@ -162,9 +162,15 @@ function settings_() {
   return o;
 }
 
+/** Password admin. Salah 8x dalam 15 menit = admin dikunci 15 menit (melindungi dari tebak-tebakan). */
 function isAdmin_(req) {
-  var pw = settings_().ADMIN_PASSWORD;
-  return !!(pw && req.pw && String(req.pw) === pw);
+  if (!req.pw) return false;
+  var pw = settings_().ADMIN_PASSWORD, c = CacheService.getScriptCache();
+  var fail = Number(c.get('pwfail') || 0);
+  if (fail >= 8) throw new Error('Terlalu banyak percobaan password. Coba lagi 15 menit lagi.');
+  if (pw && String(req.pw) === pw) return true;
+  c.put('pwfail', String(fail + 1), 900);
+  return false;
 }
 
 function karyawan_() {
@@ -365,6 +371,11 @@ API.register = function (req) {
   if (TOKO.indexOf(req.toko) < 0) throw new Error('Toko tidak dikenal');
   return lock_(function () {
     var dv = device_(req.dev), now = new Date();
+    if (!dv) {
+      var st = sh_('PERANGKAT').getRange('G:G').getValues(), wait = 0;
+      for (var i = 1; i < st.length; i++) if (st[i][0] === 'MENUNGGU') wait++;
+      if (wait >= 30) throw new Error('Terlalu banyak perangkat menunggu persetujuan. Minta admin memproses dulu.');
+    }
     if (dv) {
       if (String(dv.d.tok) !== String(req.tok)) throw new Error('ID perangkat sudah dipakai');
       if (dv.d.status === 'AKTIF') return { status: 'AKTIF' };
