@@ -23,6 +23,7 @@ class Range {
   getRow() { return this.r; }
   getValues() { const o = []; for (let i = 0; i < this.nr; i++) { const row = []; for (let j = 0; j < this.nc; j++) { const v = (this.sh.d[this.r - 1 + i] || [])[this.c - 1 + j]; row.push(v == null ? '' : v); } o.push(row); } return o; }
   getValue() { return this.getValues()[0][0]; }
+  getFormulas() { return this.getValues().map(r => r.map(v => typeof v === 'string' && v.startsWith('=') ? v : '')); }
   setValues(v) { this.sh._ensure(this.r + v.length - 1, this.c + v[0].length - 1); v.forEach((row, i) => row.forEach((x, j) => { this.sh.d[this.r - 1 + i][this.c - 1 + j] = x; })); return this; }
   setValue(x) { return this.setValues([[x]]); }
   clearContent() { for (let i = 0; i < this.nr; i++) for (let j = 0; j < this.nc; j++) if (this.sh.d[this.r - 1 + i]) this.sh.d[this.r - 1 + i][this.c - 1 + j] = ''; return this; }
@@ -59,9 +60,9 @@ function makeEnv(external) {
 function sampleExternal() {
   const kat = new Spreadsheet(), k = kat.insertSheet('KATALOG');
   k.appendRow(['SKU', 'NAMA BARANG', 'NAMA ACCURATE', 'KATEGORI', 'HARGA TOKO ATAS', 'HARGA SPORTSMART', 'KEMASAN', 'ISI (PCS)', 'HARGA KEMASAN', 'HARGA PAKET 2', 'ISI PAKET 2 (PCS)', 'STATUS', 'GAMBAR']);
-  [['RMKALT01KU', 'ROMPI KALEA TIPE 01 KUNING', '', 'Rompi', 25000, 25000, 'Lusin', 12, 140000, '', '', 'AKTIF', ''],
+  [['RMKALT01KU', 'ROMPI KALEA TIPE 01 KUNING', '', 'Rompi', 25000, 25000, 'Lusin', 12, 140000, '', '', 'AKTIF', 'https://drive.google.com/file/d/1AbCdEfGhIjKlMnOpQrStUvWxYz12345/view?usp=sharing'],
    ['KNP-V2-HTM', 'KNEEPAD V2 HITAM', '', 'Kneepad', 65000, 65000, '', '', '', '', '', 'AKTIF', ''],
-   ['TAP-38', 'TAPPING 3,8 CM', '', 'Tapping', 18000, 18000, '', '', '', '', '', 'AKTIF', ''],
+   ['TAP-38', 'TAPPING 3,8 CM', '', 'Tapping', 18000, 18000, '', '', '', '', '', 'AKTIF', '=IMAGE("https://example.com/tap.jpg")'],
    ['STK-GK', 'SARUNG TANGAN KIPER', '', 'Sarung tangan', 125000, 120000, '', '', '', '', '', 'AKTIF', ''],
    ['GRP-TPS', 'GRIP RAKET TIPIS', '', 'Raket & grip', 10000, 10000, '', '', '', '', '', 'NONAKTIF', '']].forEach(r => k.appendRow(r));
   const hpp = new Spreadsheet(), h = hpp.insertSheet('HPP');

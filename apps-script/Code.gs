@@ -224,7 +224,7 @@ function readTab_(id, tab) {
   var sh = f.getSheetByName(tab) || f.getSheets()[0];
   var v = sh.getDataRange().getValues();
   var head = v[0].map(function (h) { return String(h).trim().toUpperCase(); });
-  return { head: head, rows: v.slice(1) };
+  return { head: head, rows: v.slice(1), sh: sh };
 }
 
 function col_(head, name) { return head.indexOf(name); }
@@ -245,8 +245,20 @@ function katalog_() {
   };
   if (ix.sku < 0 || ix.n < 0) throw new Error('Kolom SKU / NAMA BARANG tidak ditemukan di KATALOG');
   var g = function (r, k) { return ix[k] < 0 ? '' : r[ix[k]]; };
+  // GAMBAR bisa berupa link, rumus =IMAGE("link"), atau gambar di dalam sel
+  var imgF = [];
+  if (ix.img >= 0 && t.rows.length) { try { imgF = t.sh.getRange(2, ix.img + 1, t.rows.length, 1).getFormulas(); } catch (e) { imgF = []; } }
+  var imgOf = function (r, n) {
+    var v = g(r, 'img');
+    if (v && typeof v === 'object') { try { return v.getContentUrl ? String(v.getContentUrl() || '') : ''; } catch (e) { return ''; } }
+    v = String(v || '').trim();
+    if (v && v.charAt(0) !== '=') return v;
+    var f = (imgF[n] && imgF[n][0]) || v;
+    var m = f && String(f).match(/IMAGE\s*\(\s*"([^"]+)"/i);
+    return m ? m[1] : '';
+  };
   var items = [];
-  t.rows.forEach(function (r) {
+  t.rows.forEach(function (r, n) {
     var sku = String(g(r, 'sku')).trim();
     if (!sku) return;
     var kem = String(g(r, 'kem') || '').trim(), isi = Number(g(r, 'isi')) || 0;
@@ -255,7 +267,7 @@ function katalog_() {
       sm: Number(g(r, 'sm')) || 0, ta: Number(g(r, 'ta')) || 0,
       pk: kem ? (isi > 1 ? kem + ' isi ' + isi : kem) : '', kem: kem, isi: isi,
       hk: Number(g(r, 'hk')) || 0, hp2: Number(g(r, 'hp2')) || 0, ip2: Number(g(r, 'ip2')) || 0,
-      s: String(g(r, 's') || '').trim().toUpperCase(), img: String(g(r, 'img') || '').trim()
+      s: String(g(r, 's') || '').trim().toUpperCase(), img: imgOf(r, n)
     });
   });
   var ver = Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, JSON.stringify(items))).slice(0, 10);
