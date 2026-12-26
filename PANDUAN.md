@@ -110,3 +110,18 @@ Kalau HP hilang atau karyawan keluar: buka **Admin › Approval › Perangkat ak
 | "Menunggu persetujuan admin" | Perangkat baru | Admin menyetujui di Approval |
 | "Password admin salah" | ADMIN_PASSWORD beda | Cek tab PENGATURAN (perubahan terbaca setelah ±1 menit) |
 | Data barang kosong | Akun konten belum punya akses ke KATALOG | Bagikan file KATALOG ke akun konten |
+
+## Menghapus data percobaan (reset)
+
+Pakai ini **sekali saja**, setelah selesai mencoba-coba dan sebelum aplikasi dipakai sungguhan. Data yang dihapus tidak bisa dikembalikan.
+
+1. (Opsional) Buat cadangan dulu lewat **File › Buat salinan**.
+2. Pastikan tidak ada transaksi asli yang belum terkirim di perangkat mana pun.
+3. Buka editor Apps Script, pilih fungsi **resetData**, lalu klik **▶ Jalankan**. Saat pertama dijalankan, fungsi ini membuat baris **KONFIRMASI_RESET** di tab PENGATURAN lalu berhenti.
+4. Ketik `RESET` di kolom NILAI baris **KONFIRMASI_RESET**, lalu jalankan **resetData** sekali lagi.
+5. Buka ulang aplikasi di semua PC/HP. Data lama di perangkat otomatis ikut terhapus, termasuk antrean yang belum terkirim. Kasir perlu **Mulai kas** lagi.
+
+Yang dihapus: tab DATA, TRANSAKSI, ITEM, KAS, TUTUP KAS, PENGELUARAN, SETORAN, LOSS SALE, MUTASI, KOREKSI, BELUM TERDAFTAR, SO SESI, SO INPUT, SO LOG, STOK AWAL.
+Yang **tidak** dihapus: PENGATURAN, KARYAWAN, PERANGKAT. Perangkat tetap disetujui.
+
+**Jangan menghapus baris langsung di tab-tab itu dengan tangan.** Data aslinya ada di tab DATA dan juga tersimpan di setiap perangkat, sehingga akan muncul lagi. Selalu pakai `resetData`.

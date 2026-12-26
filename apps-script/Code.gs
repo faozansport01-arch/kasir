@@ -118,6 +118,36 @@ function cekKoneksi() {
 }
 function cekSambungan() { return cekKoneksi(); }
 
+function epoch_() { return PropertiesService.getScriptProperties().getProperty('EPOCH') || '1'; }
+
+/**
+ * RESET DATA: menghapus semua transaksi, kas, setoran, loss sale, mutasi, SO, dan stok awal.
+ * Yang TIDAK dihapus: PENGATURAN, KARYAWAN, PERANGKAT (perangkat tetap terdaftar).
+ * Semua PC/HP otomatis mengosongkan datanya sendiri saat tersambung lagi.
+ * Cara pakai: ketik RESET di sel NILAI baris KONFIRMASI_RESET (tab PENGATURAN), lalu jalankan fungsi ini.
+ * Perubahan ini TIDAK BISA dibatalkan. Kalau perlu cadangan: File › Buat salinan dulu.
+ */
+function resetData() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var set = ss.getSheetByName('PENGATURAN'), v = set.getDataRange().getValues(), row = 0;
+  for (var i = 1; i < v.length; i++) if (String(v[i][0]).trim() === 'KONFIRMASI_RESET') { row = i + 1; if (String(v[i][1]).trim().toUpperCase() !== 'RESET') row = -row; }
+  if (row === 0) { set.appendRow(['KONFIRMASI_RESET', '', 'Ketik RESET lalu jalankan fungsi resetData untuk menghapus semua data transaksi & SO']); throw new Error('Baris KONFIRMASI_RESET dibuat di tab PENGATURAN. Ketik RESET di kolom NILAI, lalu jalankan resetData lagi.'); }
+  if (row < 0) throw new Error('Ketik RESET di kolom NILAI baris KONFIRMASI_RESET (tab PENGATURAN), lalu jalankan lagi.');
+  return lock_(function () {
+    var keep = { 'PENGATURAN': 1, 'KARYAWAN': 1, 'PERANGKAT': 1, 'CEK': 1 };
+    Object.keys(TABS).forEach(function (name) {
+      if (keep[name]) return;
+      var sh = ss.getSheetByName(name);
+      if (sh && sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, Math.max(1, sh.getLastColumn())).clearContent();
+    });
+    PropertiesService.getScriptProperties().setProperty('EPOCH', String(Date.now()));
+    set.getRange(row, 2).setValue('');
+    CacheService.getScriptCache().removeAll(['set']);
+    console.log('Data direset. Perangkat akan mengosongkan datanya saat tersambung.');
+    return 'Data direset';
+  });
+}
+
 /* ======================= HTTP ======================= */
 
 function doGet(e) {
@@ -355,7 +385,7 @@ var API = {};
 API.hello = function (req) {
   var dv = device_(req.dev), admin = isAdmin_(req), set = settings_();
   var st = admin ? 'AKTIF' : (!dv ? 'BARU' : (String(dv.d.tok) !== String(req.tok) ? 'BARU' : dv.d.status));
-  var res = { status: st, versi: VERSI_SERVER };
+  var res = { status: st, versi: VERSI_SERVER, epoch: epoch_() };
   if (dv && st !== 'BARU') res.device = { jenis: dv.d.jenis, toko: dv.d.toko, nama: dv.d.nama, label: dv.d.label };
   if (st === 'AKTIF') {
     res.karyawan = karyawan_();
@@ -411,6 +441,7 @@ API.katalog = function (req) {
 API.push = function (req) {
   var a = auth_(req);
   var ops = req.ops || [];
+  if (req.epoch && String(req.epoch) !== epoch_()) return { done: [], rej: [], reset: true, epoch: epoch_(), rev: 0 };
   return lock_(function () {
     var sh = sh_('DATA'), rows = [], done = [], rej = [];
     ops.forEach(function (op) {
@@ -435,7 +466,7 @@ API.push = function (req) {
 API.pull = function (req) {
   var a = auth_(req);
   var sh = sh_('DATA'), last = sh.getLastRow(), since = Math.max(1, Number(req.since) || 1);
-  var res = { rev: last, rows: [], catVer: catVer_() };
+  var res = { rev: last, rows: [], catVer: catVer_(), epoch: epoch_() };
   if (last <= since) return res;
   var max = Math.min(last, since + 4000);
   var v = sh.getRange(since + 1, 1, max - since, 3).getValues();

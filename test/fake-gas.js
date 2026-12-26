@@ -44,10 +44,11 @@ class Spreadsheet {
 }
 function makeEnv(external) {
   const main = new Spreadsheet(); main.insertSheet('Sheet1');
-  const cache = new Map();
+  const cache = new Map(), props = new Map();
   const ctx = {
     SpreadsheetApp: { getActiveSpreadsheet: () => main, openById: id => { if (!external[id]) throw new Error('File tidak ditemukan ' + id); return external[id]; } },
     CacheService: { getScriptCache: () => ({ get: k => cache.has(k) ? cache.get(k) : null, put: (k, v) => cache.set(k, v), putAll: o => Object.entries(o).forEach(([k, v]) => cache.set(k, v)), remove: k => cache.delete(k), removeAll: a => a.forEach(k => cache.delete(k)) }) },
+    PropertiesService: { getScriptProperties: () => ({ getProperty: k => props.get(k) || null, setProperty: (k, v) => props.set(k, v) }) },
     LockService: { getScriptLock: () => ({ waitLock() { }, releaseLock() { } }) },
     ContentService: { MimeType: { JSON: 'json' }, createTextOutput: s => ({ s, setMimeType() { return this; } }) },
     Utilities: { DigestAlgorithm: { MD5: 'md5' }, computeDigest: (a, s) => [...crypto.createHash('md5').update(s).digest()], base64EncodeWebSafe: b => Buffer.from(b.map(x => x & 255)).toString('base64url') },
@@ -83,6 +84,7 @@ if (require.main === module) {
   http.createServer((req, res) => {
     res.setHeader('Access-Control-Allow-Origin', '*');
     if (req.method === 'OPTIONS') { res.setHeader('Access-Control-Allow-Headers', '*'); res.end(); return; }
+    if (req.url.startsWith('/reset')) { env.main.getSheetByName('PENGATURAN').d.forEach(r => { if (r[0] === 'KONFIRMASI_RESET') r[1] = 'RESET'; }); try { res.end(env.ctx.resetData()); } catch (e) { res.end('ERR ' + e.message); } return; }
     if (req.url.startsWith('/dump')) { res.setHeader('Content-Type', 'application/json'); res.end(JSON.stringify(Object.fromEntries(env.main.sheets.map(s => [s.name, s.d])))); return; }
     let body = ''; req.on('data', c => body += c); req.on('end', () => {
       const out = req.method === 'POST' ? env.ctx.doPost({ postData: { contents: body } }) : env.ctx.doGet({});

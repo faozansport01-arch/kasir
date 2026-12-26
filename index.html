@@ -703,8 +703,11 @@ async function api(fn,body){if(!API_URL)throw new Error('API_URL belum diisi di 
 let _syncing=false,_lastPull=0;
 async function syncNow(){if(_syncing||!S.dev||S.devStatus!=='AKTIF')return;_syncing=true;let changed=false;
   try{
+    {const h0=await api('pull',{since:999999999});const old=S.epoch?h0.epoch!==S.epoch:(h0.epoch&&h0.epoch!=='1'&&S.cursor>0);
+      if(h0.epoch&&(old||S.cursor>h0.rev)){S.cursor=0;S.queue=[];S.cart=[];S.retCredit=null;S.sod={};S.soItem=null;emptyShared();changed=true;toast('Data di server sudah direset admin. Data di perangkat ini ikut dikosongkan.')}
+      if(h0.epoch)S.epoch=h0.epoch}
     while(S.queue&&S.queue.length){const batch=S.queue.slice(0,40);const needPw=batch.some(o=>o.adm);if(needPw&&!ADMINPW){S.queue=S.queue.filter(o=>!o.adm);toast('Perubahan admin yang belum terkirim dibatalkan karena admin sudah keluar.');S.cursor=0;changed=true;continue}
-      const res=await api('push',{ops:batch.map(({id,k,v})=>({id,k,v}))});const done=new Set([...res.done,...res.rej.map(r=>r.id)]);S.queue=S.queue.filter(o=>!done.has(o.id));
+      const res=await api('push',{epoch:S.epoch||'',ops:batch.map(({id,k,v})=>({id,k,v}))});if(res.reset){S.epoch=res.epoch;S.cursor=0;S.queue=[];emptyShared();changed=true;break}const done=new Set([...res.done,...res.rej.map(r=>r.id)]);S.queue=S.queue.filter(o=>!done.has(o.id));
       if(res.rej.length){toast('Ditolak server: '+res.rej[0].err);S.cursor=0;changed=true}save()}
     let more=true,first=!S.cursor;
     if(first)emptyShared();
