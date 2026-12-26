@@ -87,40 +87,36 @@ function siapkan() {
   return 'Siap. Isi ADMIN_PASSWORD di tab PENGATURAN, lalu terapkan sebagai aplikasi web.';
 }
 
-/** Jalankan dari editor untuk mengecek sambungan ke KATALOG dan HPP KASIR. Hasilnya terlihat di Log eksekusi. */
-function cekSambungan() {
-  CacheService.getScriptCache().removeAll(['set', 'hpp', 'kat_n']);
-  var set = settings_(), hasil = [];
-  try {
-    var k = katalog_();
-    var aktif = k.items.filter(function (x) { return x.s !== 'NONAKTIF'; }).length;
-    hasil.push('KATALOG OK: ' + k.items.length + ' barang (' + aktif + ' aktif). Contoh: ' + (k.items[0] ? k.items[0].sku + ' ' + k.items[0].n : '-'));
-  } catch (e) { hasil.push('KATALOG GAGAL: ' + e.message + ' (cek KATALOG_ID = ' + set.KATALOG_ID + ' dan akses akun ini ke file itu)'); }
-  try {
-    var h = hppMap_();
-    hasil.push('HPP KASIR OK: ' + Object.keys(h).length + ' barang punya HPP.');
-  } catch (e) { hasil.push('HPP KASIR GAGAL: ' + e.message + ' (cek HPP_ID = ' + set.HPP_ID + ' dan akses Pelihat untuk akun ini)'); }
-  hasil.push(set.ADMIN_PASSWORD ? 'ADMIN_PASSWORD sudah diisi.' : 'ADMIN_PASSWORD BELUM diisi di tab PENGATURAN.');
-  Logger.log(hasil.join('\n'));
-  return hasil.join('\n');
-}
-
-/** Jalankan dari editor untuk mengecek sambungan ke KATALOG dan HPP. Hasil ada di Log eksekusi. */
+/**
+ * Jalankan dari editor untuk mengecek sambungan.
+ * Hasil ditulis di tab CEK pada spreadsheet ini, dan juga di Log eksekusi.
+ * Kalau ada yang gagal, eksekusi berhenti dengan pesan merah.
+ */
 function cekKoneksi() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  if (!ss) throw new Error('Script ini belum menempel di spreadsheet. Buka spreadsheet KASIR FAOZANSPORT, lalu menu Ekstensi › Apps Script, dan tempel kode di sana.');
+  if (!ss.getSheetByName('PENGATURAN')) throw new Error('Tab PENGATURAN belum ada. Jalankan fungsi siapkan dulu.');
   CacheService.getScriptCache().removeAll(['set', 'kat_n', 'hpp']);
-  var hasil = [];
+  var set = settings_(), hasil = [], gagal = false;
   try {
     var k = katalog_();
     var aktif = k.items.filter(function (x) { return x.s !== 'NONAKTIF'; }).length;
     hasil.push('KATALOG OK: ' + k.items.length + ' barang (' + aktif + ' aktif). Contoh: ' + (k.items[0] ? k.items[0].sku + ' - ' + k.items[0].n + ' - Sportsmart Rp' + k.items[0].sm : '-'));
-  } catch (e) { hasil.push('KATALOG GAGAL: ' + e.message); }
+  } catch (e) { gagal = true; hasil.push('KATALOG GAGAL: ' + e.message + ' (cek KATALOG_ID dan akses akun ini ke file katalog)'); }
   try {
     var h = hppMap_();
     hasil.push('HPP OK: ' + Object.keys(h).length + ' barang punya HPP');
-  } catch (e) { hasil.push('HPP GAGAL: ' + e.message); }
+  } catch (e) { gagal = true; hasil.push('HPP GAGAL: ' + e.message + ' (cek HPP_ID dan akses Pelihat untuk akun ini)'); }
+  if (set.ADMIN_PASSWORD) hasil.push('ADMIN_PASSWORD sudah diisi.');
+  else { gagal = true; hasil.push('ADMIN_PASSWORD BELUM diisi di tab PENGATURAN.'); }
+  var cek = ss.getSheetByName('CEK') || ss.insertSheet('CEK');
+  cek.getRange(1, 1, 6, 1).clearContent();
+  cek.getRange(1, 1, hasil.length + 1, 1).setValues([['Hasil cek ' + new Date()]].concat(hasil.map(function (x) { return [x]; })));
   hasil.forEach(function (x) { console.log(x); });
+  if (gagal) throw new Error(hasil.filter(function (x) { return /GAGAL|BELUM/.test(x); }).join(' | '));
   return hasil.join('\n');
 }
+function cekSambungan() { return cekKoneksi(); }
 
 /* ======================= HTTP ======================= */
 
