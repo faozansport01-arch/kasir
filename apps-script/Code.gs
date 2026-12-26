@@ -528,8 +528,9 @@ function project_(k, v, a) {
     if (!exists) {
       var rows = (v.items || []).map(function (i, ix) {
         var hpp = i.sku ? (v.status === 'PEMBALIK' && v.refId ? null : (hm[i.sku] || null)) : null;
-        var tot = (Number(i.q) || 0) * (Number(i.p) || 0);
-        return [v.id, ix + 1, d_(v.t), v.toko, v.kasir || '', v.mode || '', i.sku || '', i.n || '', i.q, i.p, tot, hpp == null ? '' : hpp, hpp == null ? '' : tot - hpp * i.q, i.why || '', v.status || ''];
+        var tot = (i.uq != null && i.up != null) ? Number(i.uq) * Number(i.up) : (Number(i.q) || 0) * (Number(i.p) || 0);
+        var ket = (i.uq != null ? i.uq + ' ' + (i.un || 'kemasan') + ' (isi ' + (i.isi || '') + ') @ ' + i.up + (i.why ? ' · ' : '') : '') + (i.why || '');
+        return [v.id, ix + 1, d_(v.t), v.toko, v.kasir || '', v.mode || '', i.sku || '', i.n || '', i.q, Math.round((Number(i.p) || 0) * 100) / 100, tot, hpp == null ? '' : hpp, hpp == null ? '' : tot - hpp * i.q, ket, v.status || ''];
       });
       // transaksi pembalik memakai HPP transaksi aslinya
       if (v.status === 'PEMBALIK' && v.refId) {

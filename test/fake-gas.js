@@ -64,6 +64,7 @@ function sampleExternal() {
    ['KNP-V2-HTM', 'KNEEPAD V2 HITAM', '', 'Kneepad', 65000, 65000, '', '', '', '', '', 'AKTIF', ''],
    ['TAP-38', 'TAPPING 3,8 CM', '', 'Tapping', 18000, 18000, '', '', '', '', '', 'AKTIF', '=IMAGE("https://example.com/tap.jpg")'],
    ['STK-GK', 'SARUNG TANGAN KIPER', '', 'Sarung tangan', 125000, 120000, '', '', '', '', '', 'AKTIF', ''],
+   ['SC-0001', 'SHUTTLECOCK PAHING', '', 'Shuttlecock', 12000, 12000, 'Slop', 12, 135000, '', '', 'AKTIF', ''],
    ['GRP-TPS', 'GRIP RAKET TIPIS', '', 'Raket & grip', 10000, 10000, '', '', '', '', '', 'NONAKTIF', '']].forEach(r => k.appendRow(r));
   const hpp = new Spreadsheet(), h = hpp.insertSheet('HPP');
   h.appendRow(['SKU', 'NAMA BARANG', 'HPP (MODAL TERBESAR)', 'SUMBER']);
