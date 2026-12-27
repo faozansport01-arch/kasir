@@ -125,3 +125,17 @@ Yang dihapus: tab DATA, TRANSAKSI, ITEM, KAS, TUTUP KAS, PENGELUARAN, SETORAN, L
 Yang **tidak** dihapus: PENGATURAN, KARYAWAN, PERANGKAT. Perangkat tetap disetujui.
 
 **Jangan menghapus baris langsung di tab-tab itu dengan tangan.** Data aslinya ada di tab DATA dan juga tersimpan di setiap perangkat, sehingga akan muncul lagi. Selalu pakai `resetData`.
+
+## Kode masuk (supaya tidak daftar ulang)
+
+Setiap perangkat yang sudah disetujui punya **kode masuk 6 angka**. Kodenya tampil di menu awal atau di layar SO, dan admin bisa melihatnya di Admin › Approval › Perangkat aktif.
+Kalau aplikasi tiba-tiba minta daftar lagi, ketik kode itu di "Sudah pernah terdaftar? Masuk dengan kode". Tidak perlu persetujuan admin lagi.
+Ini bisa terjadi kalau aplikasi dibuka dari link WhatsApp, dari browser lain, lewat mode samaran, atau setelah data browser dihapus.
+Kalau admin menekan Cabut pada perangkat itu, semua browser yang masuk dengan kode yang sama ikut tercabut.
+Perangkat admin tidak memakai kode. Cukup masuk sekali dengan password, dan mode admin tetap aktif walaupun halaman dimuat ulang.
+
+## Barang yang belum ada di sistem saat SO
+
+Di layar hitung SO ada tombol "+ Barang tidak ada di daftar?". Tulis nama barangnya, lalu hitung seperti biasa.
+Barang ini masuk ke tab SO INPUT dengan SKU berawalan BARU-, dan muncul di Admin › SO di bagian "Barang belum terdaftar".
+Barang ini juga dimasukkan ke sheet "Belum terdaftar" di file hasil SO, tetapi tidak ikut stok sistem.

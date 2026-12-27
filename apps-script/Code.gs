@@ -20,7 +20,7 @@ var TOKO = ['Sportsmart', 'Toko Atas'];
 var TABS = {
   'PENGATURAN': ['KUNCI', 'NILAI', 'KETERANGAN'],
   'KARYAWAN': ['NAMA', 'TOKO', 'STATUS', 'MULAI', 'BERHENTI'],
-  'PERANGKAT': ['ID', 'TOKEN', 'JENIS', 'TOKO', 'NAMA', 'LABEL', 'STATUS', 'DIBUAT', 'DIUBAH', 'TERAKHIR AKTIF'],
+  'PERANGKAT': ['ID', 'TOKEN', 'JENIS', 'TOKO', 'NAMA', 'LABEL', 'STATUS', 'DIBUAT', 'DIUBAH', 'TERAKHIR AKTIF', 'KODE MASUK'],
   'DATA': ['KUNCI', 'TOKO', 'JSON', 'WAKTU SERVER', 'PERANGKAT'],
   'TRANSAKSI': ['ID', 'WAKTU', 'TOKO', 'KASIR', 'MODE', 'POTONGAN', 'KET POTONGAN', 'TOTAL', 'TUNAI', 'QRIS', 'TF GROSIR', 'TF REGULER', 'KEMBALIAN', 'STATUS', 'REFERENSI', 'ALASAN', 'KAS ID', 'SUSULAN', 'PERANGKAT'],
   'ITEM': ['ID TRANSAKSI', 'BARIS', 'WAKTU', 'TOKO', 'KASIR', 'MODE', 'SKU', 'NAMA', 'QTY', 'HARGA', 'TOTAL', 'HPP', 'LABA', 'KETERANGAN', 'STATUS'],
@@ -190,7 +190,11 @@ function settings_() {
 
 /** Password admin. Salah 8x dalam 15 menit = admin dikunci 15 menit (melindungi dari tebak-tebakan). */
 function isAdmin_(req) {
-  if (!req.pw) return false;
+  if (!req.pw) {
+    // perangkat admin yang sudah pernah masuk dengan password tetap admin (sekali masuk)
+    var dv = device_(req.dev);
+    return !!(dv && dv.d.jenis === 'ADMIN' && dv.d.status === 'AKTIF' && req.tok && String(dv.d.tok) === String(req.tok));
+  }
   var pw = settings_().ADMIN_PASSWORD, c = CacheService.getScriptCache();
   var fail = Number(c.get('pwfail') || 0);
   if (fail >= 8) throw new Error('Terlalu banyak percobaan password. Coba lagi 15 menit lagi.');
@@ -214,8 +218,8 @@ function device_(id) {
   var sh = sh_('PERANGKAT');
   var f = sh.getRange('A:A').createTextFinder(String(id)).matchEntireCell(true).findNext();
   if (!f) return null;
-  var r = f.getRow(), v = sh.getRange(r, 1, 1, 10).getValues()[0];
-  return { row: r, d: { id: v[0], tok: v[1], jenis: v[2], toko: v[3], nama: v[4], label: v[5], status: v[6] } };
+  var r = f.getRow(), v = sh.getRange(r, 1, 1, 11).getValues()[0];
+  return { row: r, d: { id: v[0], tok: v[1], jenis: v[2], toko: v[3], nama: v[4], label: v[5], status: v[6], kode: v[10] } };
 }
 
 /** Periksa perangkat. Admin (password benar) selalu boleh. */
@@ -224,7 +228,7 @@ function auth_(req) {
   var dv = device_(req.dev);
   if (admin) {
     if (!dv && req.dev && req.tok) {
-      sh_('PERANGKAT').appendRow([req.dev, req.tok, 'ADMIN', '', 'Admin', req.label || 'Perangkat admin', 'AKTIF', new Date(), new Date(), new Date()]);
+      sh_('PERANGKAT').appendRow([req.dev, req.tok, 'ADMIN', '', 'Admin', req.label || 'Perangkat admin', 'AKTIF', new Date(), new Date(), new Date(), kodeBaru_()]);
     }
     return { admin: true, jenis: 'ADMIN', toko: dv ? dv.d.toko : '', nama: 'Admin' };
   }
@@ -232,6 +236,13 @@ function auth_(req) {
   if (dv.d.status !== 'AKTIF') throw new Error('PERANGKAT_' + dv.d.status);
   touch_(dv.row);
   return { admin: false, jenis: dv.d.jenis, toko: dv.d.toko, nama: dv.d.nama };
+}
+
+/** Kode masuk 6 angka, unik. Dipakai untuk masuk lagi di browser lain tanpa persetujuan ulang. */
+function kodeBaru_() {
+  var v = sh_('PERANGKAT').getRange('K:K').getValues().map(function (r) { return String(r[0]); }), k;
+  do { k = String(100000 + Math.floor(Math.random() * 900000)); } while (v.indexOf(k) >= 0);
+  return k;
 }
 
 function touch_(row) {
@@ -387,6 +398,11 @@ API.hello = function (req) {
   var st = admin ? 'AKTIF' : (!dv ? 'BARU' : (String(dv.d.tok) !== String(req.tok) ? 'BARU' : dv.d.status));
   var res = { status: st, versi: VERSI_SERVER, epoch: epoch_() };
   if (dv && st !== 'BARU') res.device = { jenis: dv.d.jenis, toko: dv.d.toko, nama: dv.d.nama, label: dv.d.label };
+  if (dv && st === 'AKTIF' && String(dv.d.tok) === String(req.tok)) {
+    if (!dv.d.kode) { dv.d.kode = kodeBaru_(); sh_('PERANGKAT').getRange(dv.row, 11).setValue(dv.d.kode); }
+    res.kode = String(dv.d.kode);
+  }
+  res.admin = admin;
   if (st === 'AKTIF') {
     res.karyawan = karyawan_();
     res.cfg = {
@@ -508,9 +524,33 @@ API.devices = function (req) {
   var v = sh_('PERANGKAT').getDataRange().getValues(), list = [];
   for (var i = 1; i < v.length; i++) {
     if (!v[i][0]) continue;
-    list.push({ id: v[i][0], jenis: v[i][2], toko: v[i][3], nama: v[i][4], label: v[i][5], status: v[i][6], dibuat: +new Date(v[i][7]), aktif: +new Date(v[i][9]) });
+    list.push({ id: v[i][0], jenis: v[i][2], toko: v[i][3], nama: v[i][4], label: v[i][5], status: v[i][6], dibuat: +new Date(v[i][7]), aktif: +new Date(v[i][9]), kode: String(v[i][10] || '') });
   }
   return { list: list };
+};
+
+/** Masuk lagi dengan kode masuk (browser lain / data browser terhapus). Perangkat lama pindah ke browser ini, tanpa persetujuan ulang. */
+API.claim = function (req) {
+  var c = CacheService.getScriptCache(), fail = Number(c.get('claimfail') || 0);
+  if (fail >= 15) throw new Error('Terlalu banyak kode salah. Coba lagi 15 menit lagi.');
+  var kode = String(req.kode || '').replace(/\D/g, '');
+  if (kode.length !== 6 || !req.dev || !req.tok) throw new Error('Kode masuk harus 6 angka');
+  return lock_(function () {
+    var sh = sh_('PERANGKAT');
+    var rows = sh.getRange('K:K').createTextFinder(kode).matchEntireCell(true).findAll()
+      .map(function (f) { return f.getRow(); }).filter(function (r) { return r >= 2; });
+    if (!rows.length) { c.put('claimfail', String(fail + 1), 900); throw new Error('Kode masuk tidak ditemukan'); }
+    var v = null;
+    rows.forEach(function (r) { var x = sh.getRange(r, 1, 1, 11).getValues()[0]; if (x[6] === 'DICABUT') throw new Error('Perangkat ini sudah dicabut admin'); if (x[6] === 'AKTIF') v = x; });
+    if (!v) throw new Error('Perangkat ini belum disetujui admin');
+    if (v[2] === 'ADMIN') throw new Error('Perangkat admin masuk dengan password admin, bukan kode.');
+    var label = (v[5] || v[4] || '') + ' (masuk dengan kode)';
+    var me = device_(req.dev);
+    var row = [req.dev, req.tok, v[2], v[3], v[4], label, 'AKTIF', new Date(), new Date(), new Date(), kode];
+    if (me) { if (String(me.d.tok) !== String(req.tok)) throw new Error('Perangkat tidak cocok'); sh.getRange(me.row, 1, 1, 11).setValues([row]); }
+    else sh.appendRow(row);
+    return { status: 'AKTIF', device: { jenis: v[2], toko: v[3], nama: v[4], label: label } };
+  });
 };
 
 /** Admin: setujui / cabut perangkat. */
@@ -523,6 +563,13 @@ API.devset = function (req) {
       var dv = device_(id);
       if (!dv) return;
       sh_('PERANGKAT').getRange(dv.row, 7, 1, 3).setValues([[st, sh_('PERANGKAT').getRange(dv.row, 8).getValue(), new Date()]]);
+      if (st === 'AKTIF' && !dv.d.kode) sh_('PERANGKAT').getRange(dv.row, 11).setValue(kodeBaru_());
+      if (st === 'DICABUT' && dv.d.kode) {
+        // cabut juga browser lain yang masuk dengan kode yang sama
+        sh_('PERANGKAT').getRange('K:K').createTextFinder(String(dv.d.kode)).matchEntireCell(true).findAll().forEach(function (f) {
+          if (f.getRow() >= 2) sh_('PERANGKAT').getRange(f.getRow(), 7).setValue('DICABUT');
+        });
+      }
       n++;
     });
     return { n: n };
