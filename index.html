@@ -251,14 +251,14 @@ function render(){_stk=null;
     app.innerHTML=`<header class="top"><button class="logo" data-a="home" aria-label="Menu awal" style="border:0;cursor:pointer">F</button><div class="brand"><b>${S.front==='so'?'Stock Opname':'Faozansport'}</b><small>${esc(S.dev.label||S.dev.nama||'')}${S.front==='so'?' · HP karyawan':''}</small></div><span class="sp"></span>${catPill()}${syncPill()}${S.front==='so'&&S.dev.jenis!=='SO'?'<button class="btn s" data-a="home">Menu awal</button>':''}${S.dev.jenis==='SO'?'':'<button class="btn s u" data-a="admin">Admin</button>'}</header><main class="wrap">${pg}</main>`+(S.modal?M[S.modal.type]():'');
     const _sa=document.getElementById('soL')||document.getElementById('soP')||document.getElementById('soEQ');if(_sa&&!_sa.disabled){_sa.focus({preventScroll:true});_sa.select()}save();return}
   const so=S.so[S.toko];
-  const tabs=[['kasir','Kasir'],['terjual','Barang terjual'],['riwayat','Riwayat & koreksi'],['kas','Kas & setoran'],['loss','Loss sale'],['mutasi','Barang keluar / masuk'],['so','Hitung SO']];
+  const tabs=[['kasir','Kasir'],['terjual','Barang terjual'],['riwayat','Riwayat & koreksi'],['kas','Kas & setoran'],['loss','Loss sale'],['mutasi','Barang keluar / masuk']];
   const st=dayStats(TX());
   let h=`<header class="top"><button class="logo" data-a="home" aria-label="Menu awal" style="border:0;cursor:pointer">F</button><div class="brand"><b>Kasir Faozansport</b><small>${esc(S.toko)} · ${esc(S.dev.label||'')}</small></div>`;
   if(k)h+=`<span class="pill u">Kasir: <b>${esc(curKasir())}</b> <button class="btn s" data-a="ganti" style="min-height:28px">Ganti</button></span><span class="pill">Kas dibuka ${hm(k.t)} oleh ${esc(k.by)}</span>`;
   h+=catPill()+syncPill()+`<span class="pill u">Hari ini: <b>${st.n} transaksi</b> · ${rp(st.omzet)}</span><span class="sp"></span>${S.adminOn?'<span class="pill u"><b>Mode admin</b></span><button class="btn s d" data-a="adminkeluar">Keluar admin</button>':'<button class="btn s u" data-a="admin">Admin</button>'}</header>`;
   if(k&&!S.adminOn)h+=`<nav class="tabs" aria-label="Menu">${tabs.map(([v,l])=>`<button data-a="view" data-v="${v}" class="${S.view===v?'on':''}">${l}</button>`).join('')}</nav>`;
-  if(so&&!so.locked)h+=`<div class="sobar"><b>SO toko berjalan sejak ${hm(so.start)}</b><span><span id="sobarn">${Object.keys(so.counts).length}</span> / ${active().length} SKU dihitung · penjualan tetap dicatat dan disesuaikan otomatis</span><span class="sp"></span>${k?'<button class="btn s p" data-a="view" data-v="so">Buka SO</button>':''}</div>`;
-  h+='<main class="wrap">'+(S.adminOn?V.admin():k?(V[S.view]||V.kasir)():V.mulai())+'</main>';
+  if(so&&!so.locked)h+=`<div class="sobar"><b>SO toko berjalan sejak ${hm(so.start)}</b><span><span id="sobarn">${Object.keys(so.counts).length}</span> / ${active().length} SKU dihitung · penjualan tetap dicatat dan disesuaikan otomatis</span><span class="sp"></span></div>`;
+  if(!S.adminOn&&S.view==='so')S.view='kasir';h+='<main class="wrap">'+(S.adminOn?V.admin():k?(V[S.view]||V.kasir)():V.mulai())+'</main>';
   if(S.modal)h+=M[S.modal.type]();
   app.innerHTML=h;
   const _sa=document.getElementById('soL')||document.getElementById('soP')||document.getElementById('soEQ');if(_sa&&!_sa.disabled){_sa.focus({preventScroll:true});_sa.select()}
