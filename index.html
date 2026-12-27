@@ -222,6 +222,8 @@ function toast(m){const e=document.getElementById('toast');e.textContent=m;e.sty
 const TX=()=>S.tx.filter(x=>x.toko===S.toko);
 const curKasir=()=>S.kasir[S.toko];
 const curKas=()=>S.kas[S.toko];
+function act_mulai(m,why,pick){const names=KASIR[S.toko];const n=pick&&names.includes(pick)?pick:names[0];const diff=S.lastFisik[S.toko]==null?0:m-S.lastFisik[S.toko];if(diff!==0&&!why){render();setTimeout(()=>{const a=document.getElementById('modal');if(a)a.value=m;err('mErr','Uang laci beda '+rp(diff)+' dari sistem. Isi alasannya dulu.')},0);return}const before=flat();S.kas[S.toko]={id:'K'+uid(),by:n,t:now(),modal:m,why:why||''};S.kasir[S.toko]=n;{const ops=diffOps(before,flat());if(ops.length)enqueue(ops)}S.view='kasir';save();render();toast('Kas dibuka atas nama '+n+' · kas awal '+rp(m));syncNow()}
+
 // ---------- stock ----------
 function sold(sku,a,b){let q=0;for(const x of TX())if(x.t>a&&x.t<=b)for(const i of x.items)if(i.sku===sku)q+=i.q;return q}
 const mSt=m=>m.st||(m.recv?'SETUJU':'MENUNGGU');const mOkT=m=>m.okT||m.recvT;
@@ -308,8 +310,8 @@ V.mulai=()=>{
   <div class="names" role="group" aria-label="Nama kasir">${names.map(n=>`<button data-a="pick" data-v="${esc(n)}" class="${n===sel?'on':''}"><span class="av">${esc(n[0])}</span>${esc(n)}</button>`).join('')}</div>
   <p class="note" style="margin:0">Daftar nama diatur admin di tab PENGATURAN spreadsheet.</p></section>
   <section class="card" style="flex:1 1 360px;display:flex;flex-direction:column;gap:12px"><h2 style="font-size:20px">Hitung uang di laci</h2>
-  <div class="row mut" style="justify-content:space-between"><span>Sisa kas menurut sistem (tutup kas terakhir)</span><b style="color:var(--ink)">${rp(S.lastFisik[S.toko])}</b></div>
-  <label class="l">Uang fisik dihitung sekarang<input class="f hi" id="modal" inputmode="numeric" value="${S.lastFisik[S.toko]}"></label>
+  <div class="row mut" style="justify-content:space-between"><span>Sisa kas menurut sistem (tutup kas terakhir)</span><b style="color:var(--ink)">${S.lastFisik[S.toko]==null?'belum ada (kas pertama)':rp(S.lastFisik[S.toko])}</b></div>
+  <label class="l">Uang fisik dihitung sekarang<input class="f hi" id="modal" inputmode="numeric" value="${S.lastFisik[S.toko]??''}" placeholder="mis. 500000"></label>
   <label class="l">Alasan kalau ada selisih<input class="f" id="modalWhy" placeholder="kosongkan bila cocok"></label>
   <div id="mErr" class="err"></div>
   <button class="btn d" data-a="mulai" style="min-height:54px;font-size:17px">Mulai jaga sebagai ${esc(sel)}</button></section></div>`;
@@ -371,7 +373,8 @@ V.kas=()=>{const k=curKas();const sys=kasSys(k);const mine=TX().filter(x=>x.kasI
   <label class="l">Uang fisik di laci<input class="f hi" id="fisik" inputmode="numeric" placeholder="${sys}"></label>
   <div id="selisih" class="mut"></div>
   <label class="l">Alasan selisih (wajib bila tidak cocok)<input class="f" id="fisWhy"></label><div id="tkErr" class="err"></div>
-  <button class="btn d" data-a="tutup" style="min-height:52px">Tutup kas &amp; ganti kasir</button></section>
+  <button class="btn d" data-a="tutup" style="min-height:52px">Tutup kas &amp; ganti kasir</button>
+  <details${S.closes.some(c=>c.toko===S.toko&&new Date(c.t).toDateString()===new Date().toDateString())?' open':''}><summary class="mut" style="cursor:pointer">Riwayat buka &amp; tutup kas hari ini</summary><div class="scroll"><table class="t"><thead><tr><th>Kasir</th><th>Buka</th><th class="r">Kas awal</th><th>Tutup</th><th class="r">Fisik</th><th class="r">Selisih</th></tr></thead><tbody><tr><td>${esc(k.by)}</td><td>${hm(k.t)}</td><td class="r">${rp(k.modal)}</td><td colspan="3" class="mut">sedang jaga</td></tr>${S.closes.filter(c=>c.toko===S.toko&&new Date(c.t).toDateString()===new Date().toDateString()).sort((a,b)=>b.t-a.t).map(c=>`<tr><td>${esc(c.by)}</td><td>${c.buka?hm(c.buka):''}</td><td class="r">${c.modal!=null?rp(c.modal):'—'}</td><td>${hm(c.t)}</td><td class="r">${rp(c.fis)}</td><td class="r">${rp(c.d)}</td></tr>`).join('')}</tbody></table></div><p class="mut" style="margin:4px 0 0;font-size:12px">Semua catatan buka kas juga ada di tab KAS spreadsheet.</p></details></section>
   <section class="card" style="flex:1 1 380px;display:flex;flex-direction:column;gap:10px"><h2 style="font-size:20px">Pengeluaran toko (petty cash)</h2><div class="row" style="gap:8px;align-items:flex-end"><label class="l" style="flex:0 0 130px">Jumlah<input class="f" id="outAmt" inputmode="numeric"></label><label class="l" style="flex:1 1 160px">Untuk apa<input class="f" id="outWhy" placeholder="mis. galon, plastik"></label><button class="btn" data-a="out">Catat</button></div>
   ${outs.length?`<div class="mut">${outs.map(o=>hm(o.t)+' · '+esc(o.why)+' · '+rp(o.amt)).join('<br>')}</div>`:''}
   <h2 style="font-size:20px;margin-top:8px">Setor tunai ke keuangan</h2><div class="row" style="gap:8px;align-items:flex-end"><label class="l" style="flex:0 0 150px">Jumlah disetor<input class="f" id="setAmt" inputmode="numeric"></label><label class="l" style="flex:1 1 140px">Catatan<input class="f" id="setWhy" placeholder="setoran mingguan"></label><button class="btn p" data-a="setor">Catat setoran</button></div>
@@ -553,7 +556,7 @@ const A={
  syncnow:()=>{syncNow();toast('Menyinkronkan…');return true},
  reset:()=>true,
  pick:b=>{S.pick=b.dataset.v},
- mulai:()=>{const names=KASIR[S.toko];const n=S.pick&&names.includes(S.pick)?S.pick:names[0];const m=num(val('modal'));const diff=S.lastFisik[S.toko]==null?0:m-S.lastFisik[S.toko];if(diff!==0&&!val('modalWhy'))return err('mErr','Uang laci beda '+rp(diff)+' dari sistem. Isi alasannya dulu.');S.kas[S.toko]={id:'K'+uid(),by:n,t:now(),modal:m};S.kasir[S.toko]=n;S.view='kasir';toast('Kas dibuka atas nama '+n)},
+ mulai:()=>{const mv=val('modal');if(mv.trim()==='')return err('mErr','Isi jumlah uang di laci (boleh 0).');const m=num(mv),why=val('modalWhy'),pick=S.pick;const e0=document.getElementById('mErr');if(e0)e0.textContent='Memeriksa kas…';const go=()=>{if(curKas()){const k=curKas();S.kasir[S.toko]=S.kasir[S.toko]||k.by;S.view='kasir';save();render();toast('Kas sudah dibuka '+k.by+' jam '+hm(k.t)+' (kas awal '+rp(k.modal)+'). Lanjutkan saja.');return}act_mulai(m,why,pick)};(S.online?Promise.resolve(syncNow()):Promise.resolve()).then(go,go);return true},
  ganti:()=>{S.modal={type:'ganti'}},
  setkasir:b=>{S.kasir[S.toko]=b.dataset.v;S.modal=null;toast('Sekarang melayani: '+b.dataset.v)},
  close:()=>{S.modal=null},
@@ -581,7 +584,7 @@ const A={
  restruk:b=>{S.modal={type:'struk',id:b.dataset.v}},
  sel:b=>{S.sel=b.dataset.v},
  retur:b=>cor(b,'Retur'),koreksi:b=>cor(b,'Koreksi'),
- tutup:()=>{const k=curKas();const sys=kasSys(k);const f=val('fisik');if(f==='')return err('tkErr','Isi uang fisik di laci.');const fis=num(f);const d=fis-sys;if(d!==0&&!val('fisWhy'))return err('tkErr','Selisih '+rp(d)+'. Alasan wajib diisi.');S.closes.push({id:uid(),toko:S.toko,kasId:k.id,by:k.by,sys,fis,d,why:val('fisWhy'),t:now()});S.lastFisik[S.toko]=fis;S.kas[S.toko]=null;S.kasir[S.toko]=null;S.view='kasir';toast('Kas ditutup'+(d?' dengan selisih '+rp(d):', cocok'))},
+ tutup:()=>{const k=curKas();const sys=kasSys(k);const f=val('fisik');if(f==='')return err('tkErr','Isi uang fisik di laci.');const fis=num(f);const d=fis-sys;if(d!==0&&!val('fisWhy'))return err('tkErr','Selisih '+rp(d)+'. Alasan wajib diisi.');S.closes.push({id:uid(),toko:S.toko,kasId:k.id,by:k.by,modal:k.modal,buka:k.t,sys,fis,d,why:val('fisWhy'),t:now()});S.lastFisik[S.toko]=fis;S.kas[S.toko]=null;S.kasir[S.toko]=null;S.view='kasir';toast('Kas ditutup'+(d?' dengan selisih '+rp(d):', cocok'))},
  out:()=>{const a=num(val('outAmt'));if(!a||!val('outWhy'))return toast('Isi jumlah dan keperluan');S.out.push({id:uid(),toko:S.toko,kasId:curKas().id,amt:a,why:val('outWhy'),t:now(),by:curKasir()})},
  setor:()=>{const a=num(val('setAmt'));if(!a)return toast('Isi jumlah setoran');S.setor.push({id:uid(),toko:S.toko,kasId:curKas().id,amt:a,why:val('setWhy'),t:now(),by:curKasir(),ok:false});toast('Setoran dicatat, menunggu keuangan')},
  loss:()=>{const w=val('lossWhat');if(!w)return err('lErr','Isi barang yang dicari.');S.loss.push({id:uid(),toko:S.toko,t:now(),what:w,note:val('lossNote'),by:curKasir()});toast('Loss sale dicatat')},
