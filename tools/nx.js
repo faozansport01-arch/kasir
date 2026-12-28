@@ -229,6 +229,7 @@ Object.assign(A,{
     xls('Transaksi '+tks.join('+')+' '+P.label,T,I,'ITEM');return true}
 });
 function xls(name,rows,rows2,name2){loadXLSX().then(X=>{const wb=X.utils.book_new();X.utils.book_append_sheet(wb,X.utils.aoa_to_sheet(rows),'Data');if(rows2)X.utils.book_append_sheet(wb,X.utils.aoa_to_sheet(rows2),name2||'Data 2');X.writeFile(wb,name.replace(/[^\w +-]/g,'').trim()+'.xlsx')}).catch(()=>toast('Gagal membuat file Excel'))}
+
 // pilih toko dari data-t (admin)
 document.addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b&&S.adminOn)S.adminToko=b.dataset.t},true);
 // ACC centang
@@ -236,3 +237,16 @@ document.addEventListener('change',e=>{const t=e.target;if(t.dataset.acc){if(!S.
   if(t.id==='sq'){S.sq=t.value;render()}});
 const _adm=A.admin;A.admin=b=>{S.aview=S.aview||'widget';S.ftk=S.ftk||'all';return _adm(b)};
 const _am=A.adminmasuk;if(_am)A.adminmasuk=b=>{S.admName=S.admPick||ADMINS()[0];S.aview='widget';return _am(b)};
+// Daftarkan perangkat: pilihan Admin
+const _vdaf=V.daftar;V.daftar=()=>{let h=_vdaf();const R=S.reg||{};const adm=R.jenis==='ADMIN';
+  h=h.replace(`<button data-a="dvset" data-f="jenis" data-v="SO" class="${R.jenis==='SO'?'on':''}">HP Stock Opname karyawan</button>`,`$&<button data-a="dvset" data-f="jenis" data-v="ADMIN" class="${adm?'on':''}">${ic('lock',14)} Admin (${esc(ADMINS().join(' / '))})</button>`);
+  const tk=h.indexOf('<div class="hm-lbl">Toko</div>');
+  if(tk>=0){const segEnd=h.indexOf('</div>',h.indexOf('<div class="hm-seg">',tk))+6;
+    h=h.slice(0,segEnd-6)+`<button data-a="dvset" data-f="toko" data-v="Admin" class="${adm?'on':''}">Admin · kedua toko</button>`+h.slice(segEnd-6)}
+  h=h.replace('<button class="btn sop-cancel" data-a="dvadmin" style="min-height:48px">Saya admin (masuk dengan password)</button>','');
+  if(adm){const a=h.indexOf('<div id="dvErr"');const b=h.indexOf('<section class="card"',a);
+    if(a>=0&&b>a)h=h.slice(0,a)+`<section class="card" style="display:flex;flex-direction:column;gap:10px;text-align:left"><b>Daftar sebagai perangkat admin</b><p class="mut" style="margin:0;font-size:13px">Perangkat admin langsung aktif setelah password benar, tidak perlu persetujuan. Bisa memantau dan membuka kasir kedua toko.</p><span class="l">Nama admin</span><div class="nx-who light" role="group" aria-label="Nama admin">${ADMINS().map(n=>`<button data-a="admpick" data-v="${esc(n)}" class="${n===(S.admPick||ADMINS()[0])?'on':''}">${esc(n)}</button>`).join('')}</div><label class="l"><span style="display:flex;align-items:center;gap:6px">${ic('lock',14)} Password admin (sama untuk semua admin)</span><input class="f hi" id="adminPw" type="password" autocomplete="current-password"></label><div id="apErr" class="err"></div><button class="btn d" data-a="adminmasuk" style="min-height:52px">Daftar &amp; masuk sebagai ${esc(S.admPick||ADMINS()[0])}</button></section>`+h.slice(b)}
+  return h};
+const _dvset=A.dvset;A.dvset=b=>{const f=b.dataset.f,v=b.dataset.v;S.reg=S.reg||{};
+  if((f==='jenis'&&v==='ADMIN')||(f==='toko'&&v==='Admin')){S.reg.jenis='ADMIN';S.reg.toko='Admin';S.reg.nama='';return}
+  if(f==='jenis'&&S.reg.jenis==='ADMIN')S.reg.toko='';if(f==='toko'&&S.reg.jenis==='ADMIN')S.reg.jenis='';return _dvset(b)};
