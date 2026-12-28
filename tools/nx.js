@@ -162,7 +162,7 @@ function render(){_stk=null;if(!S.acc)S.acc=[];
   const k=curKas();
   if(!S.adminOn&&(S.front==='so'||S.front==='home'||(!k&&S.front!=='kasir'))){document.body.dataset.m=S.front==='so'?'stock':'home';
     const pg=S.front==='so'?V.soApp():V.home();
-    app.innerHTML=`<header class="top nx-top"><button class="nx-back" data-a="${S.front==='so'&&S.dev.jenis!=='SO'?'home':'nxback'}" aria-label="Kembali">${ic('back',16)}</button><span class="logo">F</span><div class="brand"><b>${S.front==='so'?'Stock Opname':'Faozansport'}</b><small>${esc(S.dev.label||S.dev.nama||'')}${S.front==='so'?' · HP karyawan':''}</small></div><span class="sp"></span>${catPill()}${syncPill()}</header><main class="wrap">${pg}</main>`+(S.modal?M[S.modal.type]():'');
+    app.innerHTML=`<header class="top nx-top">${S.front==='so'&&S.dev.jenis!=='SO'?`<button class="nx-back" data-a="home" aria-label="Kembali ke layar Masuk">${ic('back',16)}</button>`:''}<span class="logo">F</span><div class="brand"><b>${S.front==='so'?'Stock Opname':'Faozansport'}</b><small>${esc(S.dev.label||S.dev.nama||'')}${S.front==='so'?' · HP karyawan':''}</small></div><span class="sp"></span>${catPill()}${syncPill()}</header><main class="wrap">${pg}</main>`+(S.modal?M[S.modal.type]():'');
     const _sa=document.getElementById('soL')||document.getElementById('soP')||document.getElementById('soEQ');if(_sa&&!_sa.disabled){_sa.focus({preventScroll:true});_sa.select()}save();return}
   const mn=curMenu();document.body.dataset.m=mn;
   let body;

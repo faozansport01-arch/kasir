@@ -70,3 +70,4 @@ h1{font-weight:800}
 }
 @media (max-width:760px){.nx-shift{padding:8px 10px 0}.nx-shift>span{font-size:12px}}
 @media (max-width:760px){.nx-top{flex-direction:row!important;flex-wrap:wrap!important;align-items:center!important;text-align:left!important}.nx-top .brand{flex:1 1 140px}.nx-top .sp{display:none}.nx-solog{width:56px;height:56px;border-radius:16px}}
+.nx-top{flex-direction:row!important;flex-wrap:wrap!important;align-items:center!important;text-align:left!important;justify-content:flex-start!important}.nx-top .brand{flex:0 1 auto}
