@@ -139,3 +139,22 @@ Perangkat admin tidak memakai kode. Cukup masuk sekali dengan password, dan mode
 Di layar hitung SO ada tombol "+ Barang tidak ada di daftar?". Tulis nama barangnya, lalu hitung seperti biasa.
 Barang ini masuk ke tab SO INPUT dengan SKU berawalan BARU-, dan muncul di Admin › SO di bagian "Barang belum terdaftar".
 Barang ini juga dimasukkan ke sheet "Belum terdaftar" di file hasil SO, tetapi tidak ikut stok sistem.
+
+## Versi baru (desain baru) · uji dulu di alamat terpisah
+
+Alamat versi baru: **https://faozansport01-arch.github.io/kasir/baru/**
+- Versi baru memakai server dan data yang sama dengan aplikasi lama. Aplikasi lama di `…/kasir/` tetap jalan seperti biasa.
+- Perangkat yang sudah terdaftar tidak perlu daftar ulang, selama dibuka di browser yang sama.
+- Jangan buka versi lama dan versi baru bersamaan di dua tab pada satu perangkat. Pakai salah satu saja.
+- Isi versi baru:
+  - Menu kiri berwarna: Widget, Kasir, Penjualan, Loss sale, Stock, Laporan.
+  - PIC per transaksi di keranjang. Omzet per karyawan dihitung dari PIC.
+  - Menu admin menampilkan kedua toko jadi satu: Widget, Penjualan (ACC dan rincian barang), Stock (kunci SO per toko), Approval, dan Laporan (periode bebas, unduh Excel).
+  - Ada pilihan nama admin Puspa atau Lala. Password admin sama untuk semua admin.
+
+Supaya target omzet dan nama admin muncul:
+1. Tempel ulang Code.gs, lalu jalankan fungsi `siapkan` sekali. Baris TARGET_SPORTSMART, TARGET_TOKO_ATAS dan ADMIN_NAMA otomatis ditambahkan ke tab PENGATURAN, dan isi yang lama tidak berubah.
+2. Isi target omzet per bulan dalam rupiah, misalnya 140000000.
+3. Terapkan › Kelola deployment › Versi baru.
+
+Kalau ada masalah di versi baru, buka lagi alamat lama. Datanya tetap sama.

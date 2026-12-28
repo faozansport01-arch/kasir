@@ -53,7 +53,10 @@ var DEFAULT_SETTINGS = [
   ['KONTAK_SPORTSMART', '', 'Kontak di kaki struk Sportsmart'],
   ['KONTAK_TOKO_ATAS', '', 'Kontak di kaki struk Toko Atas'],
   ['TEKS_STRUK', 'Terima kasih sudah belanja di Faozansport', 'Ucapan di kaki struk'],
-  ['WA_OWNER', '', 'Nomor WA owner untuk rekap harian, format 62812xxxx']
+  ['WA_OWNER', '', 'Nomor WA owner untuk rekap harian, format 62812xxxx'],
+  ['TARGET_SPORTSMART', '', 'Target omzet per bulan Sportsmart (Rp), untuk widget'],
+  ['TARGET_TOKO_ATAS', '', 'Target omzet per bulan Toko Atas (Rp), untuk widget'],
+  ['ADMIN_NAMA', 'Puspa, Lala', 'Nama admin (pisahkan koma). Password admin sama untuk semua.']
 ];
 
 var DEFAULT_KARYAWAN = [
@@ -75,6 +78,11 @@ function siapkan() {
   });
   var set = ss.getSheetByName('PENGATURAN');
   if (set.getLastRow() < 2) set.getRange(2, 1, DEFAULT_SETTINGS.length, 3).setValues(DEFAULT_SETTINGS);
+  else {
+    // tambahkan kunci baru yang belum ada, tanpa mengubah isi yang sudah diisi
+    var ada = set.getRange(2, 1, set.getLastRow() - 1, 1).getValues().map(function (r) { return String(r[0]); });
+    DEFAULT_SETTINGS.forEach(function (r) { if (ada.indexOf(r[0]) < 0) set.appendRow(r); });
+  }
   var kar = ss.getSheetByName('KARYAWAN');
   if (kar.getLastRow() < 2) {
     var now = new Date();
@@ -346,9 +354,9 @@ function canWrite_(a, k) {
 /** Bidang persetujuan hanya boleh diubah admin. */
 var GUARD = {
   mut: ['st', 'okT', 'okBy', 'rj'],
-  setor: ['ok', 'okT'],
-  closes: ['ok'],
-  pending: ['done', 'res'],
+  setor: ['ok', 'okT', 'okBy'],
+  closes: ['ok', 'okBy'],
+  pending: ['done', 'res', 'okBy'],
   unreg: ['done', 'sku']
 };
 
@@ -410,7 +418,9 @@ API.hello = function (req) {
       returJam: Number(set.RETUR_JAM) || 48, stokMinST: Number(set.STOK_MIN_SARUNG_TANGAN) || 1, stokMin: Number(set.STOK_MIN_LAIN) || 5,
       alamat: { 'Sportsmart': set.ALAMAT_SPORTSMART || '', 'Toko Atas': set.ALAMAT_TOKO_ATAS || '' },
       kontak: { 'Sportsmart': set.KONTAK_SPORTSMART || '', 'Toko Atas': set.KONTAK_TOKO_ATAS || '' },
-      teksStruk: set.TEKS_STRUK || '', waOwner: set.WA_OWNER || ''
+      teksStruk: set.TEKS_STRUK || '', waOwner: set.WA_OWNER || '',
+      target: { 'Sportsmart': Number(String(set.TARGET_SPORTSMART || '').replace(/\D/g, '')) || 0, 'Toko Atas': Number(String(set.TARGET_TOKO_ATAS || '').replace(/\D/g, '')) || 0 },
+      adminNama: set.ADMIN_NAMA || 'Puspa, Lala'
     };
   } else {
     res.karyawan = karyawan_();
