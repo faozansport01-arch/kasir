@@ -3,7 +3,7 @@ const NXV='v2.0';
 const ADMINS=()=>((S.cfg&&S.cfg.adminNama)||'Puspa, Lala').split(',').map(s=>s.trim()).filter(Boolean);
 const ADM=()=>S.admName||ADMINS()[0]||'Admin';
 const MCOL={widget:['#B53F48','#F8E9EA'],kasir:['#A6501E','#F8ECE3'],penjualan:['#3D63B0','#E8EEF8'],loss:['#7253B5','#EFEAF7'],stock:['#2B6F72','#E2F1F0'],laporan:['#326E4C','#E5F1E9'],approval:['#8A5300','#FFF1D6'],home:['#0F172A','#EEF1F6']};
-const ICO={
+const ICO={search:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
   widget:'<path d="M4 13h6V4H4zM14 20h6v-9h-6zM4 20h6v-3H4zM14 7h6V4h-6z"/>',
   kasir:'<path d="M4 7h16l-1.5 9h-13z"/><circle cx="9" cy="20" r="1.4"/><circle cx="17" cy="20" r="1.4"/><path d="M8 7l1-3h6l1 3"/>',
   penjualan:'<path d="M4 19V5M4 19h16"/><path d="M8 15l3-4 3 2 5-6"/>',
@@ -232,14 +232,21 @@ const _lapK=V.laporan;V.laporan=()=>{let h=_lapK();if(S.rep!=='acc')return h;
     ${x?`<div class="mut" style="font-size:13px">${esc(x.kasir||'')} · ${hm(x.t)} · ${x.pays.map(q=>q.m+' '+rp(q.amt)).join(' · ')}</div><div class="nx-kori">${x.items.map(i=>`<div><span>${i.q} × ${esc(i.sku?(byS[i.sku]||{n:i.sku}).n:i.n)}</span><span>${rp(lt(i))}</span></div>`).join('')}</div>`:''}
     <div><b>Alasan:</b> ${esc(p.why||'')}</div><div class="row" style="gap:8px"><button class="btn s p" data-a="acc" data-v="${esc(p.id)}">Setujui</button><button class="btn s" data-a="rej" data-v="${esc(p.id)}">Tolak</button></div></div>`}).join('')||'<p class="mut">Tidak ada yang menunggu.</p>');
   return h.slice(0,i)+body+h.slice(j)};
-// Surat jalan: cari barang dengan diketik
-const mOpt=q=>{q=(q||'').toLowerCase().trim();const L=active().filter(x=>!q||q.split(/\s+/).every(w=>(x.n+' '+x.sku).toLowerCase().includes(w)));
-  return L.map(x=>`<option value="${x.sku}">${esc(x.n)} · ${esc(x.sku)}${soRun()?'':' (stok '+stokTxt(stock(x.sku))+')'}</option>`).join('')||'<option value="">Tidak ada barang yang cocok</option>'};
-const _vmut=V.mutasi;V.mutasi=()=>_vmut().replace(/<label class="l">Barang<select class="f" id="mSku">[^]*?<\/select><\/label>/,
-  `<label class="l">Cari barang<input class="f" id="mSkuQ" type="search" placeholder="Ketik nama barang atau SKU…" autocomplete="off" value="${esc(S.mskq||'')}"></label><label class="l">Barang<select class="f" id="mSku">${mOpt(S.mskq)}</select></label><div class="mut" id="mSkuN" style="font-size:12px;margin-top:-4px"></div>`);
-const _amut=A.mutasi;A.mutasi=b=>{if(!val('mSku')||!byS[val('mSku')])return err('muErr','Pilih barang dulu (ketik di kolom Cari barang).');const r=_amut(b);S.mskq='';return r};
-document.addEventListener('input',e=>{const t=e.target;if(t.id!=='mSkuQ')return;S.mskq=t.value;const sel=document.getElementById('mSku');if(!sel)return;sel.innerHTML=mOpt(t.value);
-  const n=sel.querySelectorAll('option[value]:not([value=""])').length;const c=document.getElementById('mSkuN');if(c)c.textContent=t.value?n+' barang cocok':''});
+// Surat jalan: cari barang seperti di kasir
+const mMatch=q=>{q=(q||'').toLowerCase().trim();if(!q)return [];return active().filter(x=>q.split(/\s+/).every(w=>(x.n+' '+x.sku).toLowerCase().includes(w))).slice(0,30)};
+const mRes=q=>{if(!(q||'').trim())return '<div class="mut nx-msk-hint">Ketik nama barang atau SKU, lalu ketuk barangnya.</div>';const L=mMatch(q);
+  return L.map(x=>`<button type="button" class="nx-msk-row${x.sku===S.msku?' on':''}" data-a="mskpick" data-v="${esc(x.sku)}"><span class="ph" aria-hidden="true">${ini(x.n)}</span><span class="t"><b>${esc(x.n)}</b><small>${esc(x.sku)}${soRun()?'':' · stok '+stokTxt(stock(x.sku))}</small></span></button>`).join('')||'<div class="mut nx-msk-hint">Tidak ada barang yang cocok.</div>'};
+const mSel=()=>{const x=S.msku&&byS[S.msku];return x?`<div class="nx-msk-sel"><span class="ph" aria-hidden="true">${ini(x.n)}</span><span class="t"><b>${esc(x.n)}</b><small>${esc(x.sku)}${soRun()?'':' · stok '+stokTxt(stock(x.sku))}</small></span><button type="button" class="btn s" data-a="mskclr">Ganti</button></div>`:''};
+const mBox=()=>`<div class="nx-mskw"><div class="nx-mskl">Barang</div><input type="hidden" id="mSku" value="${esc(S.msku&&byS[S.msku]?S.msku:'')}"><div id="mskSel">${mSel()}</div>
+  <div id="mskFind" style="${S.msku&&byS[S.msku]?'display:none':''}"><label class="nx-msk-q">${ic('search',20)}<span style="position:absolute;left:-9999px">Cari barang</span><input id="mskq" value="${esc(S.mskq||'')}" placeholder="Ketik SKU atau nama barang…" autocomplete="off"></label><div class="nx-msk-list" id="mskList">${mRes(S.mskq)}</div></div></div>`;
+const _vmut=V.mutasi;V.mutasi=()=>_vmut().replace(/<label class="l">Barang<select class="f" id="mSku">[^]*?<\/select><\/label>/,mBox());
+const mskPaint=()=>{const sel=document.getElementById('mskSel'),f=document.getElementById('mskFind'),h=document.getElementById('mSku');if(!sel)return;
+  const ok=S.msku&&byS[S.msku];sel.innerHTML=mSel();f.style.display=ok?'none':'';h.value=ok?S.msku:'';document.getElementById('mskList').innerHTML=mRes(S.mskq);if(!ok){const q=document.getElementById('mskq');if(q)q.focus()}};
+A.mskpick=b=>{S.msku=b.dataset.v;mskPaint();const q=document.getElementById('mQ');if(q)q.focus();return true};
+A.mskclr=()=>{S.msku='';mskPaint();return true};
+const _amut=A.mutasi;A.mutasi=b=>{if(!val('mSku')||!byS[val('mSku')])return err('muErr','Pilih barang dulu: ketik di kolom cari lalu ketuk barangnya.');const r=_amut(b);S.msku='';S.mskq='';return r};
+document.addEventListener('input',e=>{const t=e.target;if(t.id!=='mskq')return;S.mskq=t.value;const l=document.getElementById('mskList');if(l)l.innerHTML=mRes(t.value)});
+document.addEventListener('keydown',e=>{if(e.target.id==='mskq'&&e.key==='Enter'){e.preventDefault();const L=mMatch(S.mskq);if(L.length){S.msku=L[0].sku;mskPaint();const q=document.getElementById('mQ');if(q)q.focus()}}});
 // ---- aksi ----
 const stampAdm=()=>{const n=ADM(),t0=now()-15000;for(const s of S.setor)if(s.ok&&!s.okBy)s.okBy=n;for(const c of S.closes)if(c.ok&&!c.okBy)c.okBy=n;for(const p of S.pending){if(p.done&&!p.okBy)p.okBy=n;if(p.done&&!p.res)p.res='DISETUJUI'};for(const m of S.mut)if((m.st==='SETUJU'||m.st==='TOLAK')&&(m.okBy==='Admin'||!m.okBy)&&(m.okT||0)>t0)m.okBy=n};
 for(const a of MUT_ACTIONS){const f=A[a];if(f)A[a]=b=>{const r=f(b);if(S.adminOn)stampAdm();return r}}
