@@ -105,3 +105,7 @@ h1{font-weight:800}
 .nx-msk-row .t,.nx-msk-sel .t{flex:1;display:flex;flex-direction:column;min-width:0}.nx-msk-row small,.nx-msk-sel small{color:var(--mut);font-size:12px}
 .nx-msk-hint{font-size:13px;padding:6px 2px}
 .nx-mskw{display:flex;flex-direction:column;gap:5px}.nx-mskl{font-size:13px;font-weight:700}
+@media (max-width:760px){
+ .nx-side>.nx-back{display:flex!important;position:fixed;top:10px;left:10px;z-index:30;width:40px;height:40px;border-radius:12px;background:#fff;border:1px solid var(--line);box-shadow:0 2px 8px rgba(15,23,42,.12);align-items:center;justify-content:center}
+ .nx-main{padding-top:58px!important}
+}
