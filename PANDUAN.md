@@ -140,7 +140,11 @@ Di layar hitung SO ada tombol "+ Barang tidak ada di daftar?". Tulis nama barang
 Barang ini masuk ke tab SO INPUT dengan SKU berawalan BARU-, dan muncul di Admin › SO di bagian "Barang belum terdaftar".
 Barang ini juga dimasukkan ke sheet "Belum terdaftar" di file hasil SO, tetapi tidak ikut stok sistem.
 
-## Versi baru (desain baru) · uji dulu di alamat terpisah
+## Desain baru (mulai 28 Des 2026 jadi alamat utama)
+
+Sejak 28 Des 2026, alamat utama **…/kasir/** sudah memakai desain baru. Versi lama tetap tersedia sebagai cadangan di **https://faozansport01-arch.github.io/kasir/lama/**, dengan data yang sama.
+
+### Catatan sebelumnya: versi baru di alamat uji
 
 Alamat versi baru: **https://faozansport01-arch.github.io/kasir/baru/**
 - Versi baru memakai server dan data yang sama dengan aplikasi lama. Aplikasi lama di `…/kasir/` tetap jalan seperti biasa.
