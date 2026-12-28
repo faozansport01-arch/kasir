@@ -142,7 +142,12 @@ V.aLaporan=()=>{const P=period();const tks=TKS();const n=new Date(now());const y
   <div class="nx-kpis">${kpi('Omzet',rp(st.omzet),st.n+' transaksi',1)}${kpi('HPP',rp(st.hpp),st.hppMiss?st.hppMiss+' baris tanpa HPP':'')}${kpi('Laba kotor',rp(st.laba))}</div>
   ${card('Pendapatan per bulan',String(y)+(tks.length>1?' · ditumpuk per toko':''),bars(monthly,{label:'Grafik pendapatan per bulan',col:tks.length>1?['#0F172A','#B53F48']:['var(--acc)']})+`<div class="nx-ax nx-ax12">${BULAN.map(m=>`<span>${m}</span>`).join('')}</div>`+(tks.length>1?legend():''))}
   <div class="nx-g2">${card('Unduh laporan',esc(P.label)+' · '+esc(tks.join(' + ')),`<div class="nx-dl"><button class="btn p" data-a="xlsadm">Transaksi + tab ITEM dengan HPP (Excel)</button><button class="btn" data-a="xlslap">Ringkasan per hari &amp; per PIC (Excel)</button></div><p class="mut">File Excel berisi kolom Toko, jadi bisa disaring lagi.</p>`)}
-  ${card('Laporan SO','format SO Kasir untuk diimpor ke Opname · satu file per toko',`<div class="nx-dl">${tks.map(tk=>atk(tk,`<button class="btn" data-a="soxlsx"${S.so[tk]?'':' disabled'}>Unduh hasil SO ${esc(tk)} (Excel)</button>`)).join('')}</div>`)}</div>`};
+  <div></div></div>
+  ${tks.map(tk=>{const so=S.so[tk];if(!so)return card('Laporan SO · '+esc(tk),'',`<p class="mut">Belum ada SO untuk toko ini.</p>`);
+    return withToko(tk,()=>{const R=soX(so);const pcs=R.reduce((a,r)=>a+r[2],0);const nb=baruIn(so).length;
+      return atk(tk,card('Laporan SO · '+esc(tk),(so.locked?'dikunci'+(so.lockT?' '+fdate(so.lockT)+' '+hm(so.lockT):''):'masih berjalan')+' · mulai '+fdate(so.start)+' '+hm(so.start),
+      `<div class="nx-kpis" style="margin:0">${kpi('Barang dihitung',R.length+' SKU','',1)}${kpi('Total pcs',pcs.toLocaleString('id-ID'))}${kpi('Barang belum terdaftar',nb,'ada di sheet "Belum terdaftar"')}</div>
+      <div style="max-height:420px;overflow:auto">${soXTable(so)}</div><div class="row" style="gap:8px"><button class="btn p" data-a="soxlsx">Unduh hasil SO ${esc(tk)} (Excel)</button></div>`))})}).join('')}`};
 
 // ================= LAYOUT =================
 const KMENU=[['widget','Widget','Grafik & target'],['kasir','Kasir','Input penjualan'],['penjualan','Penjualan','PIC, riwayat, kas'],['loss','Loss sale','Barang dicari'],['stock','Stock','Stok, keluar/masuk'],['laporan','Laporan','Per periode']];
