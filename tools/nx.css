@@ -88,3 +88,9 @@ h1{font-weight:800}
 .nx-hfoot{color:var(--mut);font-size:13px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center}
 @media (max-width:760px){.nx-home2 h1{font-size:30px}.nx-home2{padding-top:84px}.nx-home2 .nx-solog{top:10px;width:58px;height:58px}.nx-hc{min-height:0}}
 .nx-hc .nx-hs strong{font-size:14px;color:var(--ink)}
+
+.nx-korst{border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:2px;font-size:14px}
+.nx-korst span{font-size:13px;opacity:.85}
+.nx-korst.wait{background:#fff4e0;color:#8a4b00}.nx-korst.ok{background:#e5f6ec;color:#145c32}.nx-korst.no{background:#fde8e8;color:#8f1d1d}
+.nx-korreq{border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:6px}
+.nx-kori{background:var(--soft);border-radius:10px;padding:8px 10px;font-size:13px}.nx-kori>div{display:flex;justify-content:space-between;gap:8px}

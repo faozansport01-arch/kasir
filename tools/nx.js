@@ -203,8 +203,37 @@ V.home=()=>{const tab=S.homeTab||'kasir';const isAdmDev=S.dev&&S.dev.jenis==='AD
   <p class="nx-hfoot">${S.dev&&S.dev.kode&&!isAdmDev?`Kode masuk perangkat ini: <b>${esc(S.dev.kode)}</b> · `:''}${catPill()} ${syncPill()}</p></div>`};
 // modal admin: pilih nama
 const _mpw=M.adminpw;M.adminpw=()=>_mpw().replace('<label class="l">Password admin',`<span class="l">Nama admin</span><div class="nx-who light" role="group" aria-label="Nama admin">${ADMINS().map(n=>`<button data-a="admpick" data-v="${esc(n)}" class="${n===(S.admPick||ADMINS()[0])?'on':''}">${esc(n)}</button>`).join('')}</div><label class="l">Password admin (sama untuk semua admin)`);
+// ---- Koreksi transaksi: selalu lewat persetujuan admin ----
+const korTx=p=>S.tx.find(t=>t.id===(p.tx||p.id));
+const korOf=id=>S.pending.filter(p=>(p.tx||p.id)===id).sort((a,b)=>b.t-a.t)[0];
+A.koreksi=b=>{const x=S.tx.find(t=>t.id===b.dataset.v);if(!x)return;
+  if(S.adminOn)return cor(b,'Koreksi');
+  const why=val('corWhy');if(!why)return err('corErr','Alasan wajib diisi.');
+  if(x.status!=='SELESAI')return err('corErr','Transaksi ini sudah diajukan, diretur, atau dikoreksi.');
+  const n=S.pending.filter(p=>(p.tx||p.id)===x.id).length;
+  S.pending.push({id:n?x.id+'-K'+(n+1):x.id,tx:x.id,toko:S.toko,kind:'Koreksi',why,by:curKasir(),t:now()});
+  x.status='MENUNGGU ADMIN';toast('Koreksi diajukan ke admin (Approval)')};
+A.acc=b=>{const p=S.pending.find(x=>x.id===b.dataset.v&&!x.done);if(!p)return;const x=korTx(p);if(x)reverse(x,p.kind,p.why);p.done=1;p.res='DISETUJUI';toast(p.kind+' disetujui, pembalik dibuat')};
+A.rej=b=>{const p=S.pending.find(x=>x.id===b.dataset.v&&!x.done);if(!p)return;const x=korTx(p);if(x&&/^MENUNGGU/.test(x.status))x.status='SELESAI';p.done=1;p.res='DITOLAK';toast(p.kind+' ditolak, transaksi tetap seperti semula')};
+A.korulang=b=>{const x=S.tx.find(t=>t.id===b.dataset.v);if(!x)return;if(S.cart.length){toast('Kosongkan keranjang dulu');return true}
+  S.cart=x.items.map(i=>({sku:i.sku,n:i.n,q:i.q,p:i.p,why:i.why||(!i.sku?i.n:'')}));S.mode=x.mode;S.korUlang=S.korUlang||{};S.korUlang[x.id]=1;S.view='kasir';toast('Perbaiki keranjang lalu bayar ulang');save()};
+const _riw=V.riwayat;V.riwayat=()=>{let h=_riw();const x=S.sel&&S.tx.find(t=>t.id===S.sel);
+  h=h.replace(/<p class="note" style="margin:0">(Kas transaksi ini sudah ditutup|Kas masih terbuka)[^<]*<\/p>/,'<p class="note" style="margin:0">Koreksi salah input perlu persetujuan admin dulu (Admin › Approval). Setelah disetujui, transaksi dibatalkan dan kamu bisa input ulang yang benar.</p>');
+  if(x){const p=korOf(x.id);let st='';
+    if(x.status==='MENUNGGU ADMIN'||x.status==='MENUNGGU KEUANGAN')st=`<div class="nx-korst wait"><b>Menunggu persetujuan admin</b><span>${esc(p?p.kind+' · '+p.why:'')}</span></div>`;
+    else if(p&&p.res==='DITOLAK'&&x.status==='SELESAI')st=`<div class="nx-korst no"><b>Koreksi terakhir ditolak${p.okBy?' oleh '+esc(p.okBy):''}</b><span>${esc(p.why)}</span></div>`;
+    else if(p&&p.kind==='Koreksi'&&x.status==='DIKOREKSI')st=`<div class="nx-korst ok"><b>Koreksi disetujui${p.okBy?' oleh '+esc(p.okBy):''}</b><span>Transaksi sudah dibatalkan dengan pembalik.</span></div>`+(S.korUlang&&S.korUlang[x.id]?'<p class="note" style="margin:0">Transaksi yang benar sudah dimasukkan ulang ke keranjang.</p>':`<button class="btn k" data-a="korulang" data-v="${x.id}">Input ulang transaksi yang benar</button>`);
+    if(st)h=h.replace('<p class="note" style="margin:0">Transaksi ini sudah diretur/dikoreksi atau adalah pembalik.</p>',st).replace('<label class="l">Alasan (wajib)',st+'<label class="l">Alasan (wajib)')}
+  return h};
+const _lapK=V.laporan;V.laporan=()=>{let h=_lapK();if(S.rep!=='acc')return h;
+  const i=h.indexOf('<h2 style="font-size:20px">Koreksi setelah kas ditutup</h2>');if(i<0)return h;const j=h.indexOf('</section>',i);
+  const P=S.pending.filter(p=>p.toko===S.toko&&!p.done).sort((a,b)=>a.t-b.t);
+  const body=`<h2 style="font-size:20px">Koreksi transaksi menunggu</h2><p class="mut" style="margin:0">Setujui: transaksi dibatalkan dengan pembalik, lalu kasir input ulang yang benar. Tolak: transaksi tetap seperti semula.</p>`+(P.map(p=>{const x=korTx(p);return `<div class="nx-korreq"><div class="row" style="gap:8px;align-items:baseline"><b>${esc(p.tx||p.id)}</b><span class="mut">${p.kind} · diajukan ${esc(p.by||'—')} · ${dkey(p.t)} ${hm(p.t)}</span><span class="sp"></span>${x?`<b>${rp(x.total)}</b>`:''}</div>
+    ${x?`<div class="mut" style="font-size:13px">${esc(x.kasir||'')} · ${hm(x.t)} · ${x.pays.map(q=>q.m+' '+rp(q.amt)).join(' · ')}</div><div class="nx-kori">${x.items.map(i=>`<div><span>${i.q} × ${esc(i.sku?(byS[i.sku]||{n:i.sku}).n:i.n)}</span><span>${rp(lt(i))}</span></div>`).join('')}</div>`:''}
+    <div><b>Alasan:</b> ${esc(p.why||'')}</div><div class="row" style="gap:8px"><button class="btn s p" data-a="acc" data-v="${esc(p.id)}">Setujui</button><button class="btn s" data-a="rej" data-v="${esc(p.id)}">Tolak</button></div></div>`}).join('')||'<p class="mut">Tidak ada yang menunggu.</p>');
+  return h.slice(0,i)+body+h.slice(j)};
 // ---- aksi ----
-const stampAdm=()=>{const n=ADM(),t0=now()-15000;for(const s of S.setor)if(s.ok&&!s.okBy)s.okBy=n;for(const c of S.closes)if(c.ok&&!c.okBy)c.okBy=n;for(const p of S.pending)if(p.done&&!p.okBy)p.okBy=n;for(const m of S.mut)if((m.st==='SETUJU'||m.st==='TOLAK')&&(m.okBy==='Admin'||!m.okBy)&&(m.okT||0)>t0)m.okBy=n};
+const stampAdm=()=>{const n=ADM(),t0=now()-15000;for(const s of S.setor)if(s.ok&&!s.okBy)s.okBy=n;for(const c of S.closes)if(c.ok&&!c.okBy)c.okBy=n;for(const p of S.pending){if(p.done&&!p.okBy)p.okBy=n;if(p.done&&!p.res)p.res='DISETUJUI'};for(const m of S.mut)if((m.st==='SETUJU'||m.st==='TOLAK')&&(m.okBy==='Admin'||!m.okBy)&&(m.okT||0)>t0)m.okBy=n};
 for(const a of MUT_ACTIONS){const f=A[a];if(f)A[a]=b=>{const r=f(b);if(S.adminOn)stampAdm();return r}}
 Object.assign(A,{
   hometab:b=>{S.homeTab=b.dataset.v;setTimeout(()=>{const e=document.getElementById('adminPw');if(e)e.focus()},30)},noop:()=>true,

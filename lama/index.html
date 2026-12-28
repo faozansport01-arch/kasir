@@ -599,7 +599,7 @@ const A={
  devno:b=>{api('devset',{ids:[b.dataset.v],status:'DICABUT'}).then(()=>{toast('Perangkat ditolak / dicabut');loadDevices()}).catch(e=>toast(e.message));return true},
  accallok:()=>{const tk=S.modal&&S.modal.toko||S.toko;const p0=S.toko;S.toko=tk;try{const t=now();let a=0,b=0,c=0,d=0;
    for(const m of S.mut)if(m.toko===tk&&mSt(m)==='MENUNGGU'){m.st='SETUJU';m.okT=t;m.okBy='Admin';a++}
-   for(const p of S.pending.filter(p=>p.toko===tk&&!p.done)){const x=S.tx.find(z=>z.id===p.id);if(x)reverse(x,p.kind,p.why);p.done=1;b++}
+   for(const p of S.pending.filter(p=>p.toko===tk&&!p.done)){const x=S.tx.find(z=>z.id===(p.tx||p.id));if(x)reverse(x,p.kind,p.why);p.done=1;b++}
    for(const s of S.setor)if(s.toko===tk&&!s.ok){s.ok=true;c++}
    for(const k of S.closes)if(k.toko===tk&&k.d!==0&&!k.ok){k.ok=true;d++}
    const dv=devPend().map(d=>d.id);if(dv.length)api('devset',{ids:dv,status:'AKTIF'}).then(loadDevices).catch(e=>toast(e.message));
