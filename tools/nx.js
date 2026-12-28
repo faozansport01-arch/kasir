@@ -232,6 +232,14 @@ const _lapK=V.laporan;V.laporan=()=>{let h=_lapK();if(S.rep!=='acc')return h;
     ${x?`<div class="mut" style="font-size:13px">${esc(x.kasir||'')} · ${hm(x.t)} · ${x.pays.map(q=>q.m+' '+rp(q.amt)).join(' · ')}</div><div class="nx-kori">${x.items.map(i=>`<div><span>${i.q} × ${esc(i.sku?(byS[i.sku]||{n:i.sku}).n:i.n)}</span><span>${rp(lt(i))}</span></div>`).join('')}</div>`:''}
     <div><b>Alasan:</b> ${esc(p.why||'')}</div><div class="row" style="gap:8px"><button class="btn s p" data-a="acc" data-v="${esc(p.id)}">Setujui</button><button class="btn s" data-a="rej" data-v="${esc(p.id)}">Tolak</button></div></div>`}).join('')||'<p class="mut">Tidak ada yang menunggu.</p>');
   return h.slice(0,i)+body+h.slice(j)};
+// Surat jalan: cari barang dengan diketik
+const mOpt=q=>{q=(q||'').toLowerCase().trim();const L=active().filter(x=>!q||q.split(/\s+/).every(w=>(x.n+' '+x.sku).toLowerCase().includes(w)));
+  return L.map(x=>`<option value="${x.sku}">${esc(x.n)} · ${esc(x.sku)}${soRun()?'':' (stok '+stokTxt(stock(x.sku))+')'}</option>`).join('')||'<option value="">Tidak ada barang yang cocok</option>'};
+const _vmut=V.mutasi;V.mutasi=()=>_vmut().replace(/<label class="l">Barang<select class="f" id="mSku">[^]*?<\/select><\/label>/,
+  `<label class="l">Cari barang<input class="f" id="mSkuQ" type="search" placeholder="Ketik nama barang atau SKU…" autocomplete="off" value="${esc(S.mskq||'')}"></label><label class="l">Barang<select class="f" id="mSku">${mOpt(S.mskq)}</select></label><div class="mut" id="mSkuN" style="font-size:12px;margin-top:-4px"></div>`);
+const _amut=A.mutasi;A.mutasi=b=>{if(!val('mSku')||!byS[val('mSku')])return err('muErr','Pilih barang dulu (ketik di kolom Cari barang).');const r=_amut(b);S.mskq='';return r};
+document.addEventListener('input',e=>{const t=e.target;if(t.id!=='mSkuQ')return;S.mskq=t.value;const sel=document.getElementById('mSku');if(!sel)return;sel.innerHTML=mOpt(t.value);
+  const n=sel.querySelectorAll('option[value]:not([value=""])').length;const c=document.getElementById('mSkuN');if(c)c.textContent=t.value?n+' barang cocok':''});
 // ---- aksi ----
 const stampAdm=()=>{const n=ADM(),t0=now()-15000;for(const s of S.setor)if(s.ok&&!s.okBy)s.okBy=n;for(const c of S.closes)if(c.ok&&!c.okBy)c.okBy=n;for(const p of S.pending){if(p.done&&!p.okBy)p.okBy=n;if(p.done&&!p.res)p.res='DISETUJUI'};for(const m of S.mut)if((m.st==='SETUJU'||m.st==='TOLAK')&&(m.okBy==='Admin'||!m.okBy)&&(m.okT||0)>t0)m.okBy=n};
 for(const a of MUT_ACTIONS){const f=A[a];if(f)A[a]=b=>{const r=f(b);if(S.adminOn)stampAdm();return r}}
