@@ -176,7 +176,7 @@ function render(){_stk=null;if(!S.acc)S.acc=[];
   else if(!k)body=V.mulai();
   else body=mn==='widget'?V.widget():mn==='penjualan'?V.penjualan():mn==='loss'?V.loss():mn==='stock'?V.stock():mn==='laporan'?V.laporanK():V.kasir();
   const so=S.so[S.toko];
-  const shift=!S.adminOn&&k?`<div class="nx-shift"><span>Shift <b>${esc(k.by)}</b> · kas dibuka ${hm(k.t)}</span><button class="nx-tk" data-a="nav" data-v="penjualan" data-s="kas">${ic('lock',12)}Tutup kas</button></div>`:'';
+  const shift=!S.adminOn&&k?(kasLate(S.toko)?`<div class="nx-late"><b>Sudah lewat ${BATAS_KAS.replace(':','.')}</b> · kas belum ditutup. Hitung uang laci lalu tutup kas.</div>`:'')+`<div class="nx-shift"><span>Shift <b>${esc(k.by)}</b> · kas dibuka ${hm(k.t)}</span><button class="nx-tk" data-a="nav" data-v="penjualan" data-s="kas">${ic('lock',12)}Tutup kas</button></div>`:'';
   let h=`<div class="nx-app">${aside(S.adminOn?AMENU:KMENU,mn)}<div class="nx-main">${shift}${!S.adminOn&&so&&!so.locked?`<div class="sobar"><b>SO toko berjalan sejak ${hm(so.start)}</b><span>penjualan tetap dicatat dan disesuaikan otomatis</span></div>`:''}<main class="wrap">${body}</main></div></div>`;
   if(S.modal)h+=M[S.modal.type]();
   app.innerHTML=h;
@@ -247,6 +247,36 @@ A.mskclr=()=>{S.msku='';mskPaint();return true};
 const _amut=A.mutasi;A.mutasi=b=>{if(!val('mSku')||!byS[val('mSku')])return err('muErr','Pilih barang dulu: ketik di kolom cari lalu ketuk barangnya.');const r=_amut(b);S.msku='';S.mskq='';return r};
 document.addEventListener('input',e=>{const t=e.target;if(t.id!=='mskq')return;S.mskq=t.value;const l=document.getElementById('mskList');if(l)l.innerHTML=mRes(t.value)});
 document.addEventListener('keydown',e=>{if(e.target.id==='mskq'&&e.key==='Enter'){e.preventDefault();const L=mMatch(S.mskq);if(L.length){S.msku=L[0].sku;mskPaint();const q=document.getElementById('mQ');if(q)q.focus()}}});
+// ---- Lupa tutup kas: batas 21.30 & tutup susulan ----
+const BATAS_KAS='21:30';
+const batasT=t=>{const d=new Date(t);const [h,m]=BATAS_KAS.split(':').map(Number);d.setHours(h,m,0,0);return d.getTime()};
+const kasOf=t=>S.kas&&S.kas[t];
+const kasStale=t=>{const k=kasOf(t);return !!(k&&dkey(k.t)<dkey(now()))};
+const kasLate=t=>{const k=kasOf(t);return !!(k&&!kasStale(t)&&now()>=batasT(k.t))};
+const kasAlert=tks=>{const L=tks.filter(t=>kasStale(t)||kasLate(t));if(!L.length)return '';
+  return `<div class="nx-kasal">${L.map(t=>{const k=kasOf(t);return `<div><b>${esc(t)}: ${kasStale(t)?'kas tanggal '+new Date(k.t).toLocaleDateString('id-ID')+' belum ditutup':'sudah lewat '+BATAS_KAS.replace(':','.')+', kas belum ditutup'}</b><span>Dibuka ${hm(k.t)} oleh ${esc(k.by)}.${kasStale(t)?' Kasir harus tutup kas susulan sebelum jualan.':' Segera hitung uang laci dan tutup kas.'}</span></div>`}).join('')}</div>`};
+V.susulan=()=>{const k=curKas();const sys=kasSys(k);const names=KASIR[S.toko]||[];const by=S.susBy||'';
+  const mine=TX().filter(x=>x.kasId===k.id);const ms=dayStats(mine);
+  return `<section class="card nx-sus"><div class="nx-sus-ic">!</div><h2>Kas ${new Date(k.t).toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long'})} belum ditutup</h2>
+  <p class="mut" style="margin:0">Kas dibuka ${hm(k.t)} oleh <b>${esc(k.by)}</b> dan belum ditutup sampai batas ${BATAS_KAS.replace(':','.')}. Hitung uang laci sekarang dan tutup kas susulan dulu, baru buka kas hari ini.</p>
+  <div class="nx-sus-sum"><div><span>Kas awal</span><b>${rp(k.modal)}</b></div><div><span>Transaksi di kas ini</span><b>${ms.n} · ${rp(ms.omzet)}</b></div><div class="t"><span>Kas menurut sistem</span><b>${rp(sys)}</b></div></div>
+  <div class="hm-lbl" style="margin:0">Yang menghitung uang laci</div><div class="nx-who light" role="group" aria-label="Yang menghitung">${names.map(n=>`<button data-a="susby" data-v="${esc(n)}" class="${n===by?'on':''}">${esc(n)}</button>`).join('')}</div>
+  <label class="l">Uang fisik di laci<input class="f hi" id="fisik" inputmode="numeric" placeholder="${sys}"></label><div id="selisih" class="mut"></div>
+  <label class="l">Alasan kas tidak ditutup kemarin (wajib)<input class="f" id="susWhy" placeholder="mis. lupa, listrik mati, buru-buru pulang"></label>
+  <label class="l">Alasan selisih (wajib bila tidak cocok)<input class="f" id="fisWhy"></label><div id="tkErr" class="err"></div>
+  <button class="btn d" data-a="tutupsus" style="min-height:52px">Tutup kas susulan</button>
+  <p class="note" style="margin:0">Tutup susulan masuk ke Admin › Approval untuk dicek admin.</p></section>`};
+const _vk0=V.kasir;V.kasir=()=>kasStale(S.toko)?V.susulan():_vk0();
+A.susby=b=>{S.susBy=b.dataset.v;const w=document.querySelectorAll('[data-a="susby"]');w.forEach(x=>x.classList.toggle('on',x.dataset.v===S.susBy));return true};
+A.tutupsus=()=>{const k=curKas();if(!k)return;const sys=kasSys(k);const f=val('fisik');
+  if(!S.susBy)return err('tkErr','Pilih siapa yang menghitung uang laci.');if(f==='')return err('tkErr','Isi uang fisik di laci.');
+  const sw=val('susWhy');if(!sw)return err('tkErr','Isi alasan kas tidak ditutup kemarin.');const fis=num(f);const d=fis-sys;if(d!==0&&!val('fisWhy'))return err('tkErr','Selisih '+rp(d)+'. Alasan selisih wajib diisi.');
+  const why='[Tutup susulan] '+sw+(val('fisWhy')?' · selisih: '+val('fisWhy'):'');
+  S.closes.push({id:uid(),toko:S.toko,kasId:k.id,by:k.by,modal:k.modal,buka:k.t,sys,fis,d,why,t:now(),sus:1,susBy:S.susBy});
+  S.lastFisik[S.toko]=fis;S.kas[S.toko]=null;S.kasir[S.toko]=null;S.susBy='';S.view='kasir';toast('Kas susulan ditutup'+(d?' dengan selisih '+rp(d):', cocok')+'. Sekarang buka kas hari ini.')};
+MUT_ACTIONS.add('tutupsus');
+const _abayar=A.bayar;if(_abayar)A.bayar=b=>{if(kasStale(S.toko)){toast('Kas kemarin belum ditutup. Tutup kas susulan dulu.');return}return _abayar(b)};
+const _vw0=V.widget;V.widget=()=>{const h=_vw0();const al=kasAlert(S.adminOn?TKS():[S.toko]);return al?al+h:h};
 // ---- aksi ----
 const stampAdm=()=>{const n=ADM(),t0=now()-15000;for(const s of S.setor)if(s.ok&&!s.okBy)s.okBy=n;for(const c of S.closes)if(c.ok&&!c.okBy)c.okBy=n;for(const p of S.pending){if(p.done&&!p.okBy)p.okBy=n;if(p.done&&!p.res)p.res='DISETUJUI'};for(const m of S.mut)if((m.st==='SETUJU'||m.st==='TOLAK')&&(m.okBy==='Admin'||!m.okBy)&&(m.okT||0)>t0)m.okBy=n};
 for(const a of MUT_ACTIONS){const f=A[a];if(f)A[a]=b=>{const r=f(b);if(S.adminOn)stampAdm();return r}}
