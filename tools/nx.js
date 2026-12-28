@@ -162,6 +162,7 @@ function render(){_stk=null;if(!S.acc)S.acc=[];
   const k=curKas();
   if(!S.adminOn&&(S.front==='so'||S.front==='home'||(!k&&S.front!=='kasir'))){document.body.dataset.m=S.front==='so'?'stock':'home';
     const pg=S.front==='so'?V.soApp():V.home();
+    if(S.front!=='so'){app.innerHTML=`<main class="wrap">${pg}</main>`+(S.modal?M[S.modal.type]():'');save();return}
     app.innerHTML=`<header class="top nx-top">${S.front==='so'&&S.dev.jenis!=='SO'?`<button class="nx-back" data-a="home" aria-label="Kembali ke layar Masuk">${ic('back',16)}</button>`:''}<span class="logo">F</span><div class="brand"><b>${S.front==='so'?'Stock Opname':'Faozansport'}</b><small>${esc(S.dev.label||S.dev.nama||'')}${S.front==='so'?' · HP karyawan':''}</small></div><span class="sp"></span>${catPill()}${syncPill()}</header><main class="wrap">${pg}</main>`+(S.modal?M[S.modal.type]():'');
     const _sa=document.getElementById('soL')||document.getElementById('soP')||document.getElementById('soEQ');if(_sa&&!_sa.disabled){_sa.focus({preventScroll:true});_sa.select()}save();return}
   const mn=curMenu();document.body.dataset.m=mn;
@@ -181,18 +182,28 @@ function render(){_stk=null;if(!S.acc)S.acc=[];
 const _vk=V.kasir;V.kasir=()=>{const h=_vk();const names=KASIR[S.toko]||[];if(!names.length)return h;
   const chips=`<div class="nx-pic" role="group" aria-label="PIC transaksi ini"><span>PIC</span>${names.map(n=>`<button data-a="setkasir" data-v="${esc(n)}" class="${n===curKasir()?'on':''}">${esc(n)}</button>`).join('')}<small>Omzet transaksi ini masuk ke PIC yang dipilih. Kas tetap tanggung jawab kasir shift.</small></div>`;
   return h.replace('<div style="margin-top:6px">',chips+'<div style="margin-top:6px">')};
-// Home baru: Kasir / Admin + logo SO
-V.home=()=>{const k=curKas();const st=t=>{const so=S.so[t];return so&&!so.locked?`<span class="hm-on"><i></i>SO berjalan sejak ${hm(so.start)}</span>`:`<span class="hm-off">${so&&so.locked?'SO sudah dikunci':'Belum ada SO'}</span>`};
-  return `<div class="hm nx-home"><button class="nx-solog" data-a="front" data-v="so" aria-label="Stock Opname" title="Stock Opname">${ic('so',28)}<b>SO</b></button><h1>Masuk sebagai</h1>
-  <button class="hm-c" data-a="front" data-v="kasir"><span class="hm-ic" style="background:#A6501E;color:#fff">${ic('kasir',22)}</span><span class="hm-t"><b>Kasir · ${esc(S.toko)}</b><small>${k?'Kas sedang dibuka oleh '+esc(k.by)+' · lanjutkan':'Mulai kas, jual, tutup kas.'}</small></span><span class="hm-go">›</span></button>
-  <button class="hm-c" data-a="admin"><span class="hm-ic" style="background:#0F172A;color:#fff">${ic('lock',22)}</span><span class="hm-t"><b>Admin</b><small>Kedua toko jadi satu. Terkunci password admin (sama untuk ${esc(ADMINS().join(' dan '))}).</small></span><span class="hm-go">›</span></button>
-  <p class="mut" style="margin:6px 0 0;font-size:13px">Stock Opname: tekan logo <b>SO</b> di kanan atas. Sportsmart: ${st('Sportsmart')} · Toko Atas: ${st('Toko Atas')}</p>${S.dev&&S.dev.kode&&S.dev.jenis!=='ADMIN'?`<p class="mut" style="margin:8px 0 0;font-size:13px">Kode masuk perangkat ini: <b style="letter-spacing:.08em">${esc(S.dev.kode)}</b></p>`:''}</div>`};
+// Home baru: "Masuk sebagai siapa?" (Kasir / Admin) + logo SO
+V.home=()=>{const tab=S.homeTab||'kasir';const isAdmDev=S.dev&&S.dev.jenis==='ADMIN';const mine=S.dev&&S.dev.toko;
+  const kasTxt=t=>{const k=S.kas[t];return k?`<strong style="color:#B53F48">Kas dibuka ${hm(k.t)} oleh ${esc(k.by)} →</strong>`:'<strong>Kas belum dibuka →</strong>'};
+  const store=(t,ab)=>{const ok=isAdmDev?false:(!mine||mine===t);return `<button class="nx-hc${ok?'':' off'}" data-a="${ok?'hometoko':'noop'}" data-v="${esc(t)}"${ok?'':' aria-disabled="true"'}><span class="nx-hb">${ab}</span><b>${esc(t)}</b><small>${t==='Sportsmart'?'Toko bawah · ':''}kasir ${esc((KASIR[t]||[]).join(', ')||'—')}</small><span class="nx-hs">${ok?kasTxt(t):isAdmDev?'Perangkat admin: pakai tab Admin':'Perangkat ini terdaftar untuk '+esc(mine)}</span></button>`};
+  const kasir=`<p class="nx-hsub">Pilih toko tempat kamu jaga hari ini</p><div class="nx-hgrid">${store('Sportsmart','SM')}${store('Toko Atas','TA')}<button class="nx-hc dk off" data-a="noop" aria-disabled="true"><span class="nx-hb" style="background:#E8202A">AD</span><b>Admin (jual)</b><small>Jualan dari perangkat admin di toko mana pun.</small><span class="nx-hs">Menyusul · menunggu keputusan aturan bayar (A/B)</span></button></div>`;
+  const admin=`<div class="nx-hadm">${isAdmDev?'':''}<span class="l">Nama admin</span><div class="nx-who light" role="group" aria-label="Nama admin">${ADMINS().map(n=>`<button data-a="admpick" data-v="${esc(n)}" class="${n===(S.admPick||S.admName||ADMINS()[0])?'on':''}">${esc(n)}</button>`).join('')}</div>
+    ${isAdmDev&&S.devStatus==='AKTIF'?`<p class="mut" style="margin:0">Perangkat admin ini sudah terdaftar, tidak perlu password lagi.</p><button class="btn d nx-hgo" data-a="admin">Masuk sebagai ${esc(S.admPick||S.admName||ADMINS()[0])} →</button>`:`<label class="l"><span style="display:flex;align-items:center;gap:6px">${ic('lock',14)} Password admin (sama untuk semua admin)</span><input class="f hi" id="adminPw" type="password" autocomplete="current-password"></label><div id="apErr" class="err"></div><button class="btn d nx-hgo" data-a="adminmasuk">Masuk sebagai ${esc(S.admPick||S.admName||ADMINS()[0])} →</button>`}
+    <p class="mut" style="margin:0;font-size:13px">Menu admin menampilkan Sportsmart dan Toko Atas jadi satu. Setiap persetujuan tercatat atas nama admin yang masuk.</p></div>`;
+  return `<div class="nx-home2"><button class="nx-solog" data-a="front" data-v="so" aria-label="Stock Opname" title="Stock Opname">${ic('so',26)}<b>SO</b></button>
+  <div class="nx-hbrand"><span class="logo">F</span><div><b>Kasir Faozansport</b><small>Sportsmart · Toko Atas</small></div></div>
+  <h1>Masuk sebagai siapa?</h1>
+  <div class="nx-htab" role="tablist"><button role="tab" data-a="hometab" data-v="kasir" class="${tab==='kasir'?'on':''}">Kasir</button><button role="tab" data-a="hometab" data-v="admin" class="${tab==='admin'?'on':''}">${ic('lock',14)} Admin</button></div>
+  ${tab==='kasir'?kasir:admin}
+  <p class="nx-hfoot">${S.dev&&S.dev.kode&&!isAdmDev?`Kode masuk perangkat ini: <b>${esc(S.dev.kode)}</b> · `:''}${catPill()} ${syncPill()}</p></div>`};
 // modal admin: pilih nama
 const _mpw=M.adminpw;M.adminpw=()=>_mpw().replace('<label class="l">Password admin',`<span class="l">Nama admin</span><div class="nx-who light" role="group" aria-label="Nama admin">${ADMINS().map(n=>`<button data-a="admpick" data-v="${esc(n)}" class="${n===(S.admPick||ADMINS()[0])?'on':''}">${esc(n)}</button>`).join('')}</div><label class="l">Password admin (sama untuk semua admin)`);
 // ---- aksi ----
 const stampAdm=()=>{const n=ADM(),t0=now()-15000;for(const s of S.setor)if(s.ok&&!s.okBy)s.okBy=n;for(const c of S.closes)if(c.ok&&!c.okBy)c.okBy=n;for(const p of S.pending)if(p.done&&!p.okBy)p.okBy=n;for(const m of S.mut)if((m.st==='SETUJU'||m.st==='TOLAK')&&(m.okBy==='Admin'||!m.okBy)&&(m.okT||0)>t0)m.okBy=n};
 for(const a of MUT_ACTIONS){const f=A[a];if(f)A[a]=b=>{const r=f(b);if(S.adminOn)stampAdm();return r}}
 Object.assign(A,{
+  hometab:b=>{S.homeTab=b.dataset.v;setTimeout(()=>{const e=document.getElementById('adminPw');if(e)e.focus()},30)},noop:()=>true,
+  hometoko:b=>{S.front='kasir';S.view='kasir'},
   nav:b=>{const v=b.dataset.v;if(S.adminOn)S.aview=v;else S.view=v;S.modal=null;S.soItem=null;if(b.dataset.s)S.scrollTo=b.dataset.s;else window.scrollTo(0,0)},
   nxback:()=>{if(S.adminOn){if((S.aview||'widget')!=='widget'){S.aview='widget';return}S.front='home';A.adminkeluar();return}const m=curMenu();if(m!=='kasir'&&curKas()){S.view='kasir';return}S.front='home'},
   per:b=>{S.per={...(S.per||{}),k:b.dataset.v}},perset:()=>{S.per={k:'custom',a:val('perA'),b:val('perB')}},
