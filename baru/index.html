@@ -1037,7 +1037,7 @@ V.home=()=>{const tab=S.homeTab||'kasir';const isAdmDev=S.dev&&S.dev.jenis==='AD
     ${isAdmDev&&S.devStatus==='AKTIF'?`<p class="mut" style="margin:0">Perangkat admin ini sudah terdaftar, tidak perlu password lagi.</p><button class="btn d nx-hgo" data-a="admin">Masuk sebagai ${esc(S.admPick||S.admName||ADMINS()[0])} →</button>`:`<label class="l"><span style="display:flex;align-items:center;gap:6px">${ic('lock',14)} Password admin (sama untuk semua admin)</span><input class="f hi" id="adminPw" type="password" autocomplete="current-password"></label><div id="apErr" class="err"></div><button class="btn d nx-hgo" data-a="adminmasuk">Masuk sebagai ${esc(S.admPick||S.admName||ADMINS()[0])} →</button>`}
     <p class="mut" style="margin:0;font-size:13px">Menu admin menampilkan Sportsmart dan Toko Atas jadi satu. Setiap persetujuan tercatat atas nama admin yang masuk.</p></div>`;
   return `<div class="nx-home2"><button class="nx-solog" data-a="front" data-v="so" aria-label="Stock Opname" title="Stock Opname">${ic('so',26)}<b>SO</b></button>
-  <div class="nx-hbrand"><span class="logo">F</span><div><b>Kasir Faozansport</b><small>Sportsmart · Toko Atas</small></div></div>
+  <div class="nx-hbrand"><span class="logo">F</span><div><b>Kasir Faozansport</b></div></div>
   <h1>Masuk sebagai siapa?</h1>
   <div class="nx-htab" role="tablist"><button role="tab" data-a="hometab" data-v="kasir" class="${tab==='kasir'?'on':''}">Kasir</button><button role="tab" data-a="hometab" data-v="admin" class="${tab==='admin'?'on':''}">${ic('lock',14)} Admin</button></div>
   ${tab==='kasir'?kasir:admin}
