@@ -155,7 +155,7 @@ const AMENU=[['widget','Widget','Kedua toko jadi satu'],['penjualan','Penjualan'
 function aside(menu,act){const isA=!!S.adminOn;const k=curKas();
   const aN=isA?TOKO_LIST.reduce((a,t)=>a+withToko(t,()=>accN()),0)-(TOKO_LIST.length-1)*devPend().length:0;
   return `<aside class="nx-side" aria-label="Menu utama"><button class="nx-back" data-a="nxback" aria-label="Kembali" title="Kembali">${ic('back',16)}</button>
-  <div class="nx-brand"><span class="logo">F</span><div><b>${isA?'Admin Faozansport':'Kasir Faozansport'}</b><small>${isA?'Admin '+esc(ADM())+' · semua toko':esc(S.toko)+(k?' · '+esc(curKasir()||''):'')}</small></div></div>
+  <div class="nx-brand"><span class="logo">F</span><div><b>${isA?'Admin Faozansport':'Kasir Faozansport'}</b>${isA?'<small>Admin '+esc(ADM())+' · semua toko</small>':''}</div></div>
   ${isA?`<div class="nx-who" role="group" aria-label="Nama admin">${ADMINS().map(n=>`<button data-a="admname" data-v="${esc(n)}" class="${n===ADM()?'on':''}">${esc(n)}</button>`).join('')}</div>`:(S.dev&&S.dev.jenis==='ADMIN'?`<div class="nx-who" role="group" aria-label="Pantau kasir toko">${TOKO_LIST.map(t=>`<button data-a="kstoko" data-v="${esc(t)}" class="${t===S.toko?'on':''}">${esc(t)}</button>`).join('')}</div>`:`<div class="nx-store1"><span class="mut">Toko</span><b>${esc(S.toko)}</b></div>`)}
   <nav class="nx-menu">${menu.map(([id,l,s])=>{const [c,p]=MCOL[id];const on=id===act;return `<button data-a="nav" data-v="${id}" class="${on?'on':''}" style="--c:${c};--p:${p}"><span class="nx-i">${ic(id,16)}</span><span class="nx-l"><b>${l}${id==='approval'&&aN?` <em>${aN}</em>`:''}</b><small>${s}</small></span></button>`}).join('')}</nav>
   <div class="nx-foot"><span>${syncPill()}</span><div class="nx-upd"><button data-a="appupd" title="Perbarui aplikasi">${ic('upd',13)}App ${NXV}</button><button data-a="catupd" class="${catNew()?'new':''}" title="${catNew()?'Ada pembaruan data barang':'Perbarui data barang'}">${ic('db',13)}${catNew()?'Data baru':'Data barang'}</button></div>
@@ -267,7 +267,7 @@ document.addEventListener('change',e=>{const t=e.target;if(t.dataset.acc){if(!S.
 const _adm=A.admin;A.admin=b=>{S.aview=S.aview||'widget';S.ftk=S.ftk||'all';return _adm(b)};
 const _am=A.adminmasuk;if(_am)A.adminmasuk=b=>{S.admName=S.admPick||ADMINS()[0];S.aview='widget';return _am(b)};
 // Daftarkan perangkat: pilihan Admin
-const _vdaf=V.daftar;V.daftar=()=>{let h=_vdaf();const R=S.reg||{};const adm=R.jenis==='ADMIN';
+const _vdaf=V.daftar;V.daftar=()=>{let h=_vdaf();h=h.replace(/<small>Pendaftaran perangkat[^<]*<\/small>/,'');const R=S.reg||{};const adm=R.jenis==='ADMIN';
   h=h.replace(`<button data-a="dvset" data-f="jenis" data-v="SO" class="${R.jenis==='SO'?'on':''}">HP Stock Opname karyawan</button>`,`$&<button data-a="dvset" data-f="jenis" data-v="ADMIN" class="${adm?'on':''}">${ic('lock',14)} Admin (${esc(ADMINS().join(' / '))})</button>`);
   const tk=h.indexOf('<div class="hm-lbl">Toko</div>');
   if(tk>=0){const segEnd=h.indexOf('</div>',h.indexOf('<div class="hm-seg">',tk))+6;
