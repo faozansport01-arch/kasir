@@ -314,11 +314,25 @@ function impParse(rows){const H=(rows[0]||[]).map(h=>impNorm(h));const col=(...n
   for(const x of Object.values(G)){if(Object.values(x.pay).some(v=>v<0)){out.err.push({r:x.rows[0],m:'JUMLAH BAYAR KE-2 lebih besar dari total nota (baris '+x.rows.join(', ')+'), nota ini dilewati'});continue}for(const k in x.pay)if(!x.pay[k])delete x.pay[k];const total=Object.values(x.pay).reduce((a,b)=>a+b,0);
     out.tx.push({id:'IMP-'+pre(x.toko)+'-'+new Date(x.t).toISOString().slice(2,10).replace(/-/g,'')+'-'+impHash(x.key),toko:x.toko,kasir:x.kasir,t:x.t,kasId:null,mode:x.mode,items:x.items,disc:x.disc,discWhy:x.disc?'Diskon (impor data lama)':'',total,pays:Object.entries(x.pay).map(([m,amt])=>({m,amt})),kemb:0,status:'SELESAI',imp:1,why:'Impor data lama'})}
   out.tx.sort((a,b)=>a.t-b.t);return out}
+function impKasParse(rows){const H=(rows[0]||[]).map(h=>impNorm(h));const col=(...n)=>{for(const x of n){const i=H.indexOf(impNorm(x));if(i>=0)return i}return -1};
+  const C={tg:col('TANGGAL','WAKTU'),jm:col('JAM'),tk:col('TOKO'),jn:col('JENIS'),by:col('OLEH','PENYETOR','KASIR','SHIFT'),am:col('JUMLAH','KELUAR','NOMINAL'),kt:col('KETERANGAN','KET')};
+  const out={err:[],setor:[],out:[]};if(C.tg<0||C.tk<0||C.jn<0||C.am<0){if(rows.length>1)out.err.push({r:1,m:'Sheet Kas lama: judul kolom tidak sesuai template'});return out}
+  const g=(R,i)=>i<0?'':String(R[i]==null?'':R[i]).trim();const seen={};
+  for(let r=1;r<rows.length;r++){const R=rows[r]||[];if(!R.some(v=>String(v==null?'':v).trim()))continue;const no=r+1;
+    const tk=/atas/i.test(g(R,C.tk))?'Toko Atas':/sport|bawah/i.test(g(R,C.tk))?'Sportsmart':null;if(!tk){out.err.push({r:no,m:'Kas lama: TOKO harus Sportsmart atau Toko Atas'});continue}
+    const t=impDate(R[C.tg],C.jm<0?'':R[C.jm]);if(!t){out.err.push({r:no,m:'Kas lama: TANGGAL/JAM tidak terbaca'});continue}
+    const so=S.so&&S.so[tk];const cut=so&&so.start?so.start:new Date(2026,11,27).getTime();if(t>=cut){out.err.push({r:no,m:'Kas lama: tanggal sudah masuk masa SO/aplikasi baru'});continue}
+    const jn=/setor/i.test(g(R,C.jn))?'setor':/keluar|pengeluaran|biaya|beli/i.test(g(R,C.jn))?'out':null;if(!jn){out.err.push({r:no,m:'Kas lama: JENIS harus Setoran atau Pengeluaran'});continue}
+    const amt=num(g(R,C.am));if(amt<=0){out.err.push({r:no,m:'Kas lama: JUMLAH harus lebih dari 0'});continue}
+    const by=g(R,C.by),why=g(R,C.kt);let id='IMP-K-'+pre(tk)+'-'+impHash(jn+'|'+tk+'|'+t+'|'+amt+'|'+by+'|'+why);while(seen[id])id+='x';seen[id]=1;
+    const rec={id,toko:tk,kasId:null,amt,why:why||(jn==='setor'?'Setoran (data lama)':'Pengeluaran (data lama)'),t,by:by||'—',imp:1};if(jn==='setor'){rec.ok=true;rec.okBy='Data lama'}out[jn].push(rec)}
+  return out}
 const impSum=T=>{const r={};for(const x of T){const k=x.toko;const o=r[k]||(r[k]={n:0,omzet:0,days:{},from:x.t,to:x.t,m:{}});o.n++;o.omzet+=x.total;o.days[dkey(x.t)]=(o.days[dkey(x.t)]||0)+x.total;o.from=Math.min(o.from,x.t);o.to=Math.max(o.to,x.t);for(const p of x.pays)o.m[p.m]=(o.m[p.m]||0)+p.amt}return r};
-V.impCard=()=>{const I=S._imp;const old=S.tx.filter(x=>x.imp);const os=impSum(old);
+V.impCard=()=>{const I=S._imp;const old=S.tx.filter(x=>x.imp);const os=impSum(old);const ok=[...S.setor,...S.out].filter(x=>x.imp);
   let h=`<section class="nx-card" id="impCard"><div class="row" style="align-items:center;gap:8px"><h3 style="margin:0">Impor penjualan lama (sebelum SO)</h3><span class="sp"></span><a class="btn s" href="${/\/(baru|lama)\//.test(location.pathname)?'../':''}template/Template_Impor_Penjualan.xlsx" download>Unduh template</a></div>
   <p class="mut" style="margin:6px 0 10px">Untuk rekap omzet 1–26 Des dari spreadsheet lama. Data impor masuk laporan, omzet per PIC, barang terjual dan Excel, tetapi <b>tidak mengubah stok dan kas</b>. Transaksi bertanda "Impor" dan tidak bisa dikoreksi kasir. Unggah file yang sama lagi = data diperbarui, tidak dobel.</p>
   ${old.length?`<div class="nx-imp-old">${Object.entries(os).map(([t,o])=>`<div><b>${esc(t)}</b> · sudah diimpor ${o.n} transaksi · ${rp(o.omzet)} · ${new Date(o.from).toLocaleDateString('id-ID')}–${new Date(o.to).toLocaleDateString('id-ID')}</div>`).join('')}</div>`:''}
+  ${ok.length?`<div class="nx-imp-old" style="margin-top:-4px">Kas lama sudah diimpor: ${S.setor.filter(x=>x.imp).length} setoran · ${S.out.filter(x=>x.imp).length} pengeluaran</div>`:''}
   <label class="btn" style="display:inline-flex;align-items:center;gap:6px;cursor:pointer">Pilih file Excel (.xlsx)<input type="file" id="impFile" accept=".xlsx,.xls" style="display:none"></label>`;
   if(I){const sm=impSum(I.tx);const days=Object.keys(Object.values(sm).reduce((a,o)=>Object.assign(a,o.days),{})).sort();
     const clash=[];for(const [t,o] of Object.entries(sm))for(const d of Object.keys(o.days)){const n=S.tx.filter(x=>x.toko===t&&!x.imp&&dkey(x.t)===d).length;if(n)clash.push(t+' '+d+' ('+n+' transaksi aplikasi)')}
@@ -331,17 +345,20 @@ V.impCard=()=>{const I=S._imp;const old=S.tx.filter(x=>x.imp);const os=impSum(ol
     ${Object.keys(I.miss).length?`<div class="nx-korst wait"><b>${Object.keys(I.miss).length} nama barang tidak ketemu di katalog</b><span>Tetap masuk omzet sebagai "Barang belum terdaftar". Kalau mau masuk rekap per barang, isi kolom SKU lalu unggah ulang:<br>${Object.entries(I.miss).slice(0,15).map(([n,c])=>esc(n)+' ('+c+' baris)').join(', ')}${Object.keys(I.miss).length>15?', …':''}</span></div>`:''}
     ${Object.keys(I.mirip).length?`<details><summary class="mut" style="cursor:pointer;font-size:13px">${Object.keys(I.mirip).length} nama dicocokkan otomatis (mirip), cek dulu</summary><div class="mut" style="font-size:13px">${Object.entries(I.mirip).slice(0,60).map(([a,b])=>esc(a)+' → '+esc(b)).join('<br>')}</div></details>`:''}
     ${I.warn.length?`<details><summary class="mut" style="cursor:pointer;font-size:13px">${I.warn.length} catatan lain</summary><div class="mut" style="font-size:13px">${I.warn.slice(0,40).map(e=>'Baris '+e.r+': '+esc(e.m)).join('<br>')}</div></details>`:''}
-    <div class="row" style="gap:8px">${I.tx.length?`<button class="btn p" data-a="impsave">Simpan ${I.tx.length} transaksi ke aplikasi</button>`:''}<button class="btn" data-a="impbatal">Batal</button></div></div>`}
+    ${(I.kas.setor.length||I.kas.out.length)?`<div class="nx-imp-t"><b>Kas lama (sheet Kas lama)</b>${['Sportsmart','Toko Atas'].map(t=>{const a=I.kas.setor.filter(x=>x.toko===t),b=I.kas.out.filter(x=>x.toko===t);return a.length||b.length?`<div class="mut" style="font-size:13px">${t}: ${a.length} setoran ${rp(a.reduce((s,x)=>s+x.amt,0))} · ${b.length} pengeluaran ${rp(b.reduce((s,x)=>s+x.amt,0))}</div>`:''}).join('')}<div class="mut" style="font-size:12px">Hanya catatan laporan, tidak mengubah kas. Setoran langsung berstatus Diterima (data lama).</div></div>`:''}
+    <div class="row" style="gap:8px">${(I.tx.length||I.kas.setor.length||I.kas.out.length)?`<button class="btn p" data-a="impsave">Simpan ${[I.tx.length?I.tx.length+' transaksi':'',I.kas.setor.length?I.kas.setor.length+' setoran':'',I.kas.out.length?I.kas.out.length+' pengeluaran':''].filter(Boolean).join(' + ')} ke aplikasi</button>`:''}<button class="btn" data-a="impbatal">Batal</button></div></div>`}
   return h+'</section>'};
-const _vaL=V.aLaporan;V.aLaporan=()=>_vaL().replace('</h1></div>','</h1></div><button class="btn s" data-a="impgo" style="align-self:center">⇪ Impor penjualan lama</button>')+V.impCard();
+const _vaL=V.aLaporan;V.aLaporan=()=>_vaL().replace('</h1></div>','</h1></div><button class="btn s" data-a="impgo" style="align-self:center">⇪ Impor penjualan lama</button>')+V.lapCard(TKS())+V.impCard();
 const _vaP=V.aPenjualan;V.aPenjualan=()=>_vaP().replace('</h1></div>','</h1></div><button class="btn s" data-a="impgo" style="align-self:center">⇪ Impor penjualan lama</button>');
 A.impgo=()=>{const go=()=>{const c=document.getElementById('impCard');if(c){c.scrollIntoView({behavior:'smooth',block:'start'});c.classList.add('nx-flash');setTimeout(()=>c.classList.remove('nx-flash'),1600)}};if(!document.getElementById('impCard')){A.nav({dataset:{v:'laporan'}});render();setTimeout(go,60)}else go();return true};
 document.addEventListener('change',e=>{if(e.target.id!=='impFile')return;const f=e.target.files&&e.target.files[0];if(!f)return;toast('Membaca file…');
   loadXLSX().then(X=>f.arrayBuffer().then(buf=>{const wb=X.read(buf,{type:'array'});const nm=wb.SheetNames.find(n=>/penjualan/i.test(n))||wb.SheetNames[0];
-    const rows=X.utils.sheet_to_json(wb.Sheets[nm],{header:1,raw:true,defval:''});_impIdx=null;const r=impParse(rows);r.file=f.name;S._imp=r;render();
+    const rows=X.utils.sheet_to_json(wb.Sheets[nm],{header:1,raw:true,defval:''});_impIdx=null;const r=impParse(rows);const kn=wb.SheetNames.find(n=>/kas/i.test(n));r.kas=kn?impKasParse(X.utils.sheet_to_json(wb.Sheets[kn],{header:1,raw:true,defval:''})):{err:[],setor:[],out:[]};r.err=r.err.concat(r.kas.err);r.file=f.name;S._imp=r;render();
     setTimeout(()=>{const c=document.getElementById('impCard');if(c)c.scrollIntoView({behavior:'smooth',block:'start'})},50)})).catch(er=>toast('File tidak bisa dibaca: '+(er&&er.message||er)))});
 A.impbatal=()=>{S._imp=null};
-A.impsave=()=>{const I=S._imp;if(!I||!S.adminOn)return;let n=0,u=0;for(const x of I.tx){const i=S.tx.findIndex(t=>t.id===x.id);if(i>=0){S.tx[i]=x;u++}else{S.tx.push(x);n++}}S._imp=null;toast(n+' transaksi lama diimpor'+(u?', '+u+' diperbarui':'')+'. Sedang dikirim ke server, biarkan aplikasi tetap terbuka.')};
+A.impsave=()=>{const I=S._imp;if(!I||!S.adminOn)return;let n=0,u=0;for(const x of I.tx){const i=S.tx.findIndex(t=>t.id===x.id);if(i>=0){S.tx[i]=x;u++}else{S.tx.push(x);n++}}
+  let k=0;for(const c of ['setor','out'])for(const x of (I.kas&&I.kas[c])||[]){const i=S[c].findIndex(t=>t.id===x.id);if(i>=0)S[c][i]=x;else S[c].push(x);k++}
+  S._imp=null;toast((n||u?n+' transaksi lama diimpor'+(u?', '+u+' diperbarui':''):'')+(k?(n||u?' · ':'')+k+' catatan kas lama':'')+'. Sedang dikirim ke server, biarkan aplikasi tetap terbuka.')};
 MUT_ACTIONS.add('impsave');
 {const _ko=A.koreksi,_re=A.retur;A.koreksi=b=>{const x=S.tx.find(t=>t.id===b.dataset.v);if(x&&x.imp)return err('corErr','Transaksi impor data lama tidak bisa dikoreksi di kasir. Admin perbaiki di file lalu unggah ulang.');return _ko(b)};
  A.retur=b=>{const x=S.tx.find(t=>t.id===b.dataset.v);if(x&&x.imp)return err('corErr','Transaksi impor data lama tidak bisa diretur.');return _re(b)}}
@@ -394,6 +411,64 @@ const _vstk=V.stock;V.stock=()=>{const h=_vstk();const i=h.indexOf('<div id="mut
   const mon=so&&!so.locked?`<section class="nx-card"><p class="mut" style="margin:0">Stock opname sedang berjalan (mulai ${hm(so.start)}). Angka stok disembunyikan sampai admin mengunci hasil SO.</p></section>`
     :V.aStockBar()+`<section class="nx-card nx-store"><div class="nx-ch"><h2>Stok ${esc(S.toko)}</h2><span class="mut">stok sekarang = hasil SO − terjual ± keluar/masuk</span></div>${V.aStockMon(S.toko,1)}</section>`;
   return head+mon+(i>=0?h.slice(i):'')};
+// ---- Laporan bulanan karyawan (PDF lewat cetak) ----
+const LP_SAVE=k=>{try{return JSON.parse(localStorage.getItem('lapkar:'+k)||'{}')}catch(_){return {}}};
+const LP_PUT=(k,o)=>{try{localStorage.setItem('lapkar:'+k,JSON.stringify(o))}catch(_){}};
+const lpSvgBars=(vals,{h=150,fmt=v=>v,c1='#1F2937',c2='#E8202A',lab})=>{const n=vals.length;if(!n)return '';const W=700,pad=26,bw=Math.max(2,(W-pad)/n*0.7),gap=(W-pad)/n;const mx=Math.max(1,...vals.map(v=>v.a));
+  return `<svg viewBox="0 0 ${W} ${h+34}" width="100%" role="img" aria-label="${esc(lab||'grafik')}"><line x1="${pad}" y1="${h}" x2="${W}" y2="${h}" stroke="#ccc"/>${vals.map((v,i)=>{const x=pad+i*gap+(gap-bw)/2,ha=v.a/mx*(h-10),hb=(v.b||0)/mx*(h-10);
+    return `<rect x="${x}" y="${h-ha}" width="${bw}" height="${ha}" fill="${c1}" opacity=".22"/>${v.b!=null?`<rect x="${x}" y="${h-hb}" width="${bw}" height="${hb}" fill="${c2}"/>`:''}${n<=31&&(n<=16||i%2===0)?`<text x="${x+bw/2}" y="${h+13}" font-size="10" text-anchor="middle" fill="#555">${esc(v.l)}</text>`:''}`}).join('')}
+    <text x="${pad}" y="10" font-size="10" fill="#555">${esc(fmt(mx))}</text></svg>`};
+function lapData(tk,nama,P){const L=TXT(tk).filter(x=>inP(x,P));const st=stats(L);const mine=L.filter(x=>pic(x)===nama);const ms=stats(mine);
+  const ec=L.filter(x=>x.mode!=='Grosir').reduce((a,x)=>a+x.total,0),gr=L.filter(x=>x.mode==='Grosir').reduce((a,x)=>a+x.total,0);
+  const days=[];for(let a=P.a;a<P.b&&days.length<62;){const d=new Date(a);const b=new Date(d.getFullYear(),d.getMonth(),d.getDate()+1).getTime();days.push({l:String(d.getDate()),t:a,a:L.filter(x=>x.t>=a&&x.t<b).reduce((s,x)=>s+x.total,0),b:mine.filter(x=>x.t>=a&&x.t<b).reduce((s,x)=>s+x.total,0)});a=b}
+  const y=new Date(P.a).getFullYear();const months=[];for(let m=0;m<12;m++){const a=new Date(y,m,1).getTime(),b=new Date(y,m+1,1).getTime();const X=TXT(tk).filter(x=>x.t>=a&&x.t<b);months.push({l:['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'][m],a:X.reduce((s,x)=>s+x.total,0),b:X.filter(x=>pic(x)===nama).reduce((s,x)=>s+x.total,0)})}
+  const out=S.out.filter(o=>o.toko===tk&&inP(o,P)).sort((a,b)=>a.t-b.t),setor=S.setor.filter(o=>o.toko===tk&&inP(o,P)).sort((a,b)=>a.t-b.t);
+  const top=Object.entries(st.items).filter(([k,q])=>q>0).sort((a,b)=>b[1]-a[1]).slice(0,10).map(([k,q])=>({n:nmOf(k),q}));
+  const lg={};for(const l of lossOf(tk,P)){const k=(l.what||l.n||l.q||'').trim().toLowerCase();if(!k)continue;const o=lg[k]||(lg[k]={n:(l.what||l.n||l.q).trim(),c:0,last:0,note:[]});o.c++;o.last=Math.max(o.last,l.t);if(l.note&&o.note.length<2)o.note.push(l.note)}
+  const loss=Object.values(lg).sort((a,b)=>b.c-a.c);return {L,st,mine,ms,ec,gr,days,months,out,setor,top,loss}}
+function lapAuto(d,nama){const D=d.days.filter(x=>x.a>0);const best=D.slice().sort((a,b)=>b.a-a.a)[0],low=D.slice().sort((a,b)=>a.a-b.a)[0];const avg=D.length?d.st.omzet/D.length:0;const sh=d.st.omzet?Math.round(d.ms.omzet/d.st.omzet*100):0;
+  const omz=d.st.omzet?`Omzet toko periode ini ${rp(d.st.omzet)} dari ${d.st.n} transaksi, rata-rata ${rp(Math.round(avg))} per hari buka (${D.length} hari).${best?` Omzet tertinggi tanggal ${new Date(best.t).toLocaleDateString('id-ID',{day:'numeric',month:'long'})} (${rp(best.a)})`:''}${low&&low!==best?`, terendah tanggal ${new Date(low.t).toLocaleDateString('id-ID',{day:'numeric',month:'long'})} (${rp(low.a)}).`:'.'} Omzet ${nama} ${rp(d.ms.omzet)} dari ${d.ms.n} transaksi (${sh}% dari omzet toko).`:'Belum ada transaksi pada periode ini.';
+  const stk=d.top.length?`Barang terlaris: ${d.top.slice(0,3).map(t=>t.n+' ('+t.q+' pcs)').join(', ')}.${d.loss.length?` Barang yang paling sering dicari tapi tidak ada: ${d.loss.slice(0,3).map(l=>l.n+' ('+l.c+'×)').join(', ')}.`:''}`:'Belum ada barang terjual pada periode ini.';
+  const saran=[];if(d.loss.length)saran.push('Usulkan ke admin pengadaan barang yang sering dicari: '+d.loss.slice(0,3).map(l=>l.n).join(', ')+'.');if(d.top.length)saran.push('Pastikan stok barang terlaris ('+d.top.slice(0,3).map(t=>t.n).join(', ')+') selalu tersedia dan dipajang di depan.');
+  if(low&&low!==best)saran.push('Siapkan promosi atau tawarkan barang pelengkap di hari-hari sepi seperti tanggal '+new Date(low.t).getDate()+'.');if(d.ms.n&&d.st.n)saran.push('Target pribadi bulan depan: naikkan omzet saya di atas '+rp(Math.round(d.ms.omzet*1.1/1000)*1000)+' (+10%).');
+  return {omz,stk,saran}}
+function lapHTML(tk,nama,P,key){const d=lapData(tk,nama,P);const au=lapAuto(d,nama);const sv=LP_SAVE(key);const ed=(k,def)=>`<div class="lp-ed" contenteditable="true" data-k="${k}">${sv[k]!=null?sv[k]:esc(def)}</div>`;
+  const alamat=(S.cfg&&S.cfg.alamat&&S.cfg.alamat[tk])||'';const tr=(r)=>`<tr>${r.map((v,i)=>`<td${i&&typeof v==='string'&&/^Rp|^\d/.test(v)?' class="r"':''}>${v}</td>`).join('')}</tr>`;
+  const tot=a=>a.reduce((s,o)=>s+(o.amt||0),0);const mf=['Tunai','QRIS','TF grosir','TF reguler'];
+  return `<div class="lp-page">
+  <header class="lp-hd"><div class="lp-logo">FAOZANSPORT</div><div class="lp-ttl"><b>LAPORAN TOKO FAOZANSPORT</b><span>Laporan karyawan · ${esc(tk)}</span></div></header>
+  <table class="lp-meta"><tr><td>Toko</td><td>${esc(tk)}</td><td>Periode</td><td>${new Date(P.a).toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'})} – ${new Date(P.b-1).toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'})}</td></tr><tr><td>Alamat</td><td>${esc(alamat||'—')}</td><td>Disusun oleh</td><td><b>${esc(nama)}</b> · dibuat ${new Date(now()).toLocaleDateString('id-ID')}</td></tr></table>
+  <h2>1. Ringkasan Omzet</h2>
+  <div class="lp-kpi"><div><span>Omzet toko</span><b>${rp(d.st.omzet)}</b><small>${d.st.n} transaksi</small></div><div><span>Eceran</span><b>${rp(d.ec)}</b></div><div><span>Grosir</span><b>${rp(d.gr)}</b></div><div class="me"><span>Omzet saya</span><b>${rp(d.ms.omzet)}</b><small>${d.ms.n} transaksi · ${d.ms.pcs} pcs</small></div></div>
+  <h3>Omzet per hari</h3>${lpSvgBars(d.days,{lab:'Omzet per hari',fmt:v=>rp(v)})}<div class="lp-leg"><i class="a"></i>Omzet toko <i class="b"></i>Omzet saya</div>
+  <h3>Omzet per bulan ${new Date(P.a).getFullYear()}</h3>${lpSvgBars(d.months,{h:110,lab:'Omzet per bulan',fmt:v=>rp(v)})}
+  ${ed('omz',au.omz)}
+  <h3>Per cara bayar</h3><table class="lp-t"><thead><tr><th>Cara bayar</th><th class="r">Toko</th><th class="r">Saya</th></tr></thead><tbody>${mf.map(m=>tr([m,rp(d.st.m[m]||0),rp(d.ms.m[m]||0)])).join('')}</tbody></table>
+  <h3>Pengeluaran kas toko</h3>${d.out.length?`<table class="lp-t"><thead><tr><th>Waktu</th><th>Keterangan</th><th>Oleh</th><th class="r">Jumlah</th></tr></thead><tbody>${d.out.map(o=>tr([new Date(o.t).toLocaleDateString('id-ID')+' '+hm(o.t),esc(o.why||''),esc(o.by||''),rp(o.amt)])).join('')}<tr class="tot"><td colspan="3">Total pengeluaran</td><td class="r">${rp(tot(d.out))}</td></tr></tbody></table>`:'<p class="lp-m">Tidak ada pengeluaran kas.</p>'}
+  <h3>Setoran tunai ke kantor</h3>${d.setor.length?`<table class="lp-t"><thead><tr><th>Waktu</th><th>Penyetor</th><th>Keterangan</th><th>Status</th><th class="r">Jumlah</th></tr></thead><tbody>${d.setor.map(o=>tr([new Date(o.t).toLocaleDateString('id-ID')+' '+hm(o.t),esc(o.by||''),esc(o.why||''),o.ok?'Diterima'+(o.okBy?' ('+esc(o.okBy)+')':''):'Menunggu',rp(o.amt)])).join('')}<tr class="tot"><td colspan="4">Total setoran</td><td class="r">${rp(tot(d.setor))}</td></tr></tbody></table>`:'<p class="lp-m">Tidak ada setoran.</p>'}
+  <h2>2. Catatan Stok Barang</h2>
+  <h3>Barang terlaris (pcs)</h3>${d.top.length?`<div class="lp-hb">${d.top.map(t=>`<div><span>${esc(t.n)}</span><i style="width:${Math.round(t.q/d.top[0].q*100)}%"></i><b>${t.q}</b></div>`).join('')}</div>`:'<p class="lp-m">Belum ada.</p>'}
+  ${ed('stk',au.stk)}
+  <h3>Barang yang dicari (loss sale)</h3>${d.loss.length?`<table class="lp-t"><thead><tr><th>Barang dicari</th><th class="r">Kali</th><th>Terakhir</th><th>Catatan</th></tr></thead><tbody>${d.loss.slice(0,25).map(l=>tr([esc(l.n),String(l.c),new Date(l.last).toLocaleDateString('id-ID'),esc(l.note.join('; '))])).join('')}</tbody></table>`:'<p class="lp-m">Tidak ada loss sale.</p>'}
+  <h2>3. Evaluasi</h2><p class="lp-m">Diisi karyawan: apa yang sudah berjalan baik, kendala, dan masukan untuk toko.</p>${ed('eval','')}
+  <h2>Rencana bulan depan</h2><p class="lp-m">Saran otomatis:</p><ul class="lp-ul">${au.saran.map(x=>`<li>${esc(x)}</li>`).join('')||'<li>—</li>'}</ul><p class="lp-m">Rencana saya:</p>${ed('plan','')}
+  <footer class="lp-ft">Kasir Faozansport · laporan dibuat otomatis dari aplikasi kasir · tanpa HPP/laba dan tanpa omzet karyawan lain</footer></div>`}
+function lapOpen(tk,nama){const P=period();const key=tk+'|'+nama+'|'+dkey(P.a)+'|'+dkey(P.b-1);let ov=document.getElementById('lapView');if(!ov){ov=document.createElement('div');ov.id='lapView';document.body.appendChild(ov)}
+  ov.innerHTML=`<div class="lp-bar"><b>Laporan ${esc(nama)} · ${esc(P.label)}</b><span class="sp"></span><span class="lp-hint">Teks bergaris putus-putus bisa diketik/diedit langsung.</span><button class="btn p" id="lpPrint">Unduh PDF / Cetak</button><button class="btn" id="lpClose">Tutup</button></div><div class="lp-wrap">${lapHTML(tk,nama,P,key)}</div>`;
+  ov.style.display='block';document.body.classList.add('lp-on');ov.scrollTop=0;
+  ov.querySelectorAll('.lp-ed').forEach(e=>e.addEventListener('input',()=>{const o=LP_SAVE(key);o[e.dataset.k]=e.innerHTML;LP_PUT(key,o)}));
+  ov.querySelector('#lpClose').onclick=()=>{ov.style.display='none';document.body.classList.remove('lp-on')};
+  ov.querySelector('#lpPrint').onclick=()=>{const t=document.title;document.title='Laporan '+nama+' '+tk+' '+dkey(P.a).slice(0,7);window.print();setTimeout(()=>document.title=t,500)}}
+V.lapCard=(tks)=>{const P=period();const st=S.lapSel||{};const tk=tks.includes(st.tk)?st.tk:tks[0];const names=[...new Set([...(KASIR[tk]||[]),...TXT(tk).filter(x=>inP(x,P)).map(pic)])].filter(n=>n&&n!=='—');
+  const nm=names.includes(st.n)?st.n:(S.adminOn?names[0]:(names.includes(curKasir())?curKasir():names[0]));
+  return `<section class="nx-card" id="lapCard"><div class="nx-ch"><h2>Laporan bulanan karyawan (PDF)</h2><span class="mut">${esc(P.label)} · ganti periode di atas (Bulan ini / Bulan lalu / Pilih tanggal)</span></div>
+  ${tks.length>1?`<div class="nx-who light" role="group" aria-label="Toko">${tks.map(t=>`<button data-a="lpsel" data-f="tk" data-v="${esc(t)}" class="${t===tk?'on':''}">${esc(t)}</button>`).join('')}</div>`:''}
+  <div class="nx-who light" role="group" aria-label="Karyawan" style="margin-top:6px">${names.map(n=>`<button data-a="lpsel" data-f="n" data-v="${esc(n)}" class="${n===nm?'on':''}">${esc(n)}</button>`).join('')||'<span class="mut">Belum ada karyawan.</span>'}</div>
+  <p class="mut" style="margin:8px 0">Isi: ringkasan omzet toko & omzet karyawan (grafik per hari dan per bulan), per cara bayar, pengeluaran kas, setoran, barang terlaris, barang dicari, evaluasi, rencana bulan depan. Tanpa HPP/laba dan tanpa omzet karyawan lain.</p>
+  ${nm?`<button class="btn p" data-a="lpbuka" data-t="${esc(tk)}" data-v="${esc(nm)}">Buat laporan ${esc(nm)}</button>`:''}</section>`};
+A.lpsel=b=>{S.lapSel=Object.assign(S.lapSel||{},{[b.dataset.f]:b.dataset.v})};
+A.lpbuka=b=>{lapOpen(b.dataset.t,b.dataset.v);return true};
+const _vlK=V.laporanK;V.laporanK=()=>_vlK()+V.lapCard([S.toko]);
 // ---- aksi ----
 const stampAdm=()=>{const n=ADM(),t0=now()-15000;for(const s of S.setor)if(s.ok&&!s.okBy)s.okBy=n;for(const c of S.closes)if(c.ok&&!c.okBy)c.okBy=n;for(const p of S.pending){if(p.done&&!p.okBy)p.okBy=n;if(p.done&&!p.res)p.res='DISETUJUI'};for(const m of S.mut)if((m.st==='SETUJU'||m.st==='TOLAK')&&(m.okBy==='Admin'||!m.okBy)&&(m.okT||0)>t0)m.okBy=n};
 for(const a of MUT_ACTIONS){const f=A[a];if(f)A[a]=b=>{const r=f(b);if(S.adminOn)stampAdm();return r}}
