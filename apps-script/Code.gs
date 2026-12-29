@@ -56,9 +56,6 @@ var DEFAULT_SETTINGS = [
   ['WA_OWNER', '', 'Nomor WA owner untuk rekap harian, format 62812xxxx'],
   ['TARGET_SPORTSMART', '', 'Target omzet per bulan Sportsmart (Rp), untuk widget'],
   ['TARGET_TOKO_ATAS', '', 'Target omzet per bulan Toko Atas (Rp), untuk widget'],
-  ['SALDO_CASH_AWAL_SPORTSMART', '0', 'Sisa uang cash Sportsmart yang belum disetor sebelum tanggal SALDO_CASH_MULAI (Rp)'],
-  ['SALDO_CASH_AWAL_TOKO_ATAS', '0', 'Sisa uang cash Toko Atas yang belum disetor sebelum tanggal SALDO_CASH_MULAI (Rp)'],
-  ['SALDO_CASH_MULAI', '2026-12-01', 'Tanggal mulai akumulasi cash (yyyy-mm-dd)'],
   ['ADMIN_NAMA', 'Puspa, Lala', 'Nama admin (pisahkan koma). Password admin sama untuk semua.']
 ];
 
@@ -428,8 +425,6 @@ API.hello = function (req) {
       alamat: { 'Sportsmart': set.ALAMAT_SPORTSMART || '', 'Toko Atas': set.ALAMAT_TOKO_ATAS || '' },
       kontak: { 'Sportsmart': set.KONTAK_SPORTSMART || '', 'Toko Atas': set.KONTAK_TOKO_ATAS || '' },
       teksStruk: set.TEKS_STRUK || '', waOwner: set.WA_OWNER || '',
-      saldoCash: { 'Sportsmart': Number(String(set.SALDO_CASH_AWAL_SPORTSMART || '').replace(/[^\d-]/g, '')) || 0, 'Toko Atas': Number(String(set.SALDO_CASH_AWAL_TOKO_ATAS || '').replace(/[^\d-]/g, '')) || 0 },
-      saldoMulai: (function (v) { if (v instanceof Date) return Utilities.formatDate(v, Session.getScriptTimeZone(), 'yyyy-MM-dd'); return String(v || '2026-12-01').trim(); })(set.SALDO_CASH_MULAI),
       target: { 'Sportsmart': Number(String(set.TARGET_SPORTSMART || '').replace(/\D/g, '')) || 0, 'Toko Atas': Number(String(set.TARGET_TOKO_ATAS || '').replace(/\D/g, '')) || 0 },
       adminNama: set.ADMIN_NAMA || 'Puspa, Lala'
     };
