@@ -173,3 +173,7 @@ Untuk rekap laporan saja: omzet, omzet per PIC, barang terjual, cara bayar, laba
 4. Biarkan aplikasi terbuka sampai "0 menunggu kirim". Unggah ulang file yang sama = diperbarui, tidak dobel.
 5. Tanggal mulai SO toko (atau 27 Des ke atas) ditolak otomatis. Transaksi impor ber-ID `IMP-…` dan tidak bisa dikoreksi/retur di kasir.
 6. **Batalkan impor:** kartu Impor penjualan lama › "Batalkan impor <toko>" menghapus semua transaksi, setoran, dan pengeluaran hasil impor toko itu (ID `IMP-…`). Transaksi asli dari aplikasi tidak terhapus. Supaya baris di sheet TRANSAKSI/ITEM/SETORAN/PENGELUARAN ikut terhapus, tempel ulang Code.gs terbaru lalu Kelola deployment › Versi baru.
+
+## Ongkir
+
+Di keranjang kasir ada kolom **Ongkir** + keterangan (mis. "JNE ke Sleman"). Ongkir ditambahkan ke total yang dibayar pembeli dan tercetak di struk (Total barang · Ongkir · TOTAL BAYAR), tetapi **tidak masuk omzet barang/laba**. Uangnya tetap masuk cara bayar (Tunai/QRIS/TF) dan kas laci kalau tunai. Kalau ongkir dibayarkan ke kurir dari laci, catat sebagai Pengeluaran. Di sheet TRANSAKSI ada kolom ONGKIR dan KET ONGKIR (tempel ulang Code.gs lalu jalankan siapkan sekali). Template impor punya kolom ONGKIR (isi sekali per nota).

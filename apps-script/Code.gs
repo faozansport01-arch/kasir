@@ -22,7 +22,7 @@ var TABS = {
   'KARYAWAN': ['NAMA', 'TOKO', 'STATUS', 'MULAI', 'BERHENTI'],
   'PERANGKAT': ['ID', 'TOKEN', 'JENIS', 'TOKO', 'NAMA', 'LABEL', 'STATUS', 'DIBUAT', 'DIUBAH', 'TERAKHIR AKTIF', 'KODE MASUK'],
   'DATA': ['KUNCI', 'TOKO', 'JSON', 'WAKTU SERVER', 'PERANGKAT'],
-  'TRANSAKSI': ['ID', 'WAKTU', 'TOKO', 'KASIR', 'MODE', 'POTONGAN', 'KET POTONGAN', 'TOTAL', 'TUNAI', 'QRIS', 'TF GROSIR', 'TF REGULER', 'KEMBALIAN', 'STATUS', 'REFERENSI', 'ALASAN', 'KAS ID', 'SUSULAN', 'PERANGKAT'],
+  'TRANSAKSI': ['ID', 'WAKTU', 'TOKO', 'KASIR', 'MODE', 'POTONGAN', 'KET POTONGAN', 'TOTAL', 'TUNAI', 'QRIS', 'TF GROSIR', 'TF REGULER', 'KEMBALIAN', 'STATUS', 'REFERENSI', 'ALASAN', 'KAS ID', 'SUSULAN', 'PERANGKAT', 'ONGKIR', 'KET ONGKIR'],
   'ITEM': ['ID TRANSAKSI', 'BARIS', 'WAKTU', 'TOKO', 'KASIR', 'MODE', 'SKU', 'NAMA', 'QTY', 'HARGA', 'TOTAL', 'HPP', 'LABA', 'KETERANGAN', 'STATUS'],
   'KAS': ['ID', 'TOKO', 'KASIR', 'BUKA', 'MODAL', 'ALASAN SELISIH MODAL'],
   'TUTUP KAS': ['ID', 'KAS ID', 'TOKO', 'KASIR', 'WAKTU', 'SISTEM', 'FISIK', 'SELISIH', 'ALASAN', 'SUDAH DICEK'],
@@ -74,6 +74,11 @@ function siapkan() {
     if (sh.getLastRow() === 0) {
       sh.getRange(1, 1, 1, head.length).setValues([head]).setFontWeight('bold');
       sh.setFrozenRows(1);
+    }
+    else if (sh.getLastColumn() < head.length) {
+      // kolom baru di versi terbaru: tambahkan judulnya saja, data lama tidak diubah
+      var cur = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0];
+      for (var c = cur.length; c < head.length; c++) sh.getRange(1, c + 1).setValue(head[c]).setFontWeight('bold');
     }
   });
   var set = ss.getSheetByName('PENGATURAN');
@@ -618,7 +623,7 @@ function project_(k, v, a) {
     var sh = sh_('TRANSAKSI');
     var exists = sh.getRange('A:A').createTextFinder(String(v.id)).matchEntireCell(true).findNext();
     upsertRow_('TRANSAKSI', v.id, [v.id, d_(v.t), v.toko, v.kasir || '', v.mode || '', v.disc || 0, v.discWhy || '', v.total || 0,
-      payOf_(v, 'Tunai'), payOf_(v, 'QRIS'), payOf_(v, 'TF grosir'), payOf_(v, 'TF reguler'), v.kemb || 0, v.status || '', v.ref || '', v.why || '', v.kasId || '', v.susulan ? 'SUSULAN' : '', a.nama || '']);
+      payOf_(v, 'Tunai'), payOf_(v, 'QRIS'), payOf_(v, 'TF grosir'), payOf_(v, 'TF reguler'), v.kemb || 0, v.status || '', v.ref || '', v.why || '', v.kasId || '', v.susulan ? 'SUSULAN' : '', a.nama || '', v.ongkir || 0, v.ongWhy || '']);
     var hm = hppMap_(), it = sh_('ITEM');
     if (!exists) {
       var rows = (v.items || []).map(function (i, ix) {
