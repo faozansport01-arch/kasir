@@ -683,7 +683,7 @@ function flat(){const m=new Map();
   for(const t of TOKO_LIST){
     if(S.kas[t]!==undefined)m.set('kas/'+t,JSON.stringify(S.kas[t]));
     if(S.lastFisik[t]!==undefined)m.set('fis/'+t,JSON.stringify(S.lastFisik[t]));
-    if(S.baseT[t])m.set('base/'+t,JSON.stringify({base:S.base[t]||{},t:S.baseT[t]}));
+    if(S.baseT[t])m.set('base/'+t,JSON.stringify({base:S.base[t]||{},t:S.baseT[t],kor:((S.baseKor||{})[t])||[]}));
     const so=S.so[t];
     if(so===null)m.set('so/'+t,'null');
     else if(so){const {counts,log,...meta}=so;m.set('so/'+t,JSON.stringify(meta));
@@ -700,7 +700,7 @@ function applyKV(k,v){const seg=k.split('/'),p=seg[0],t=seg[1];
     if(i>=0)arr[i]=v;else arr.push(v);return}
   if(p==='kas'){S.kas[t]=v;return}
   if(p==='fis'){S.lastFisik[t]=v;return}
-  if(p==='base'){if(v){S.base[t]=v.base||{};S.baseT[t]=v.t}return}
+  if(p==='base'){if(v){S.base[t]=v.base||{};S.baseT[t]=v.t;S.baseKor=S.baseKor||{};S.baseKor[t]=v.kor||[]}return}
   if(p==='so'){if(v==null){S.so[t]=null;return}const cur=S.so[t];if(cur&&String(cur.start)===String(v.start)){Object.assign(cur,v)}else S.so[t]={...v,counts:{},log:[]};return}
   if(p==='sop'){const so=S.so[t];if(!so||String(so.start)!==seg[2])return;const pid=seg[3];
     for(const [sku,c] of Object.entries(so.counts)){const P=soParts(c);const i=P.findIndex(x=>x.id===pid);if(i>=0){P.splice(i,1);if(P.length)soRecalc(c);else delete so.counts[sku]}}
@@ -709,7 +709,7 @@ function applyKV(k,v){const seg=k.split('/'),p=seg[0],t=seg[1];
   if(p==='sol'){const so=S.so[t];if(!so||String(so.start)!==seg[2])return;so.log=so.log||[];const i=so.log.findIndex(x=>x.id===seg[3]);if(v==null){if(i>=0)so.log.splice(i,1)}else if(i>=0)so.log[i]=v;else so.log.push(v);
     if(v&&so.counts[v.sku])so.counts[v.sku].e=so.log.filter(l=>l.sku===v.sku).length;return}
 }
-function emptyShared(){for(const c in SH_ARR)S[c]=[];S.kas={};S.lastFisik={};S.base={};S.baseT={};S.so={};for(const t of TOKO_LIST){S.base[t]={};}}
+function emptyShared(){for(const c in SH_ARR)S[c]=[];S.kas={};S.lastFisik={};S.base={};S.baseT={};S.baseKor={};S.so={};for(const t of TOKO_LIST){S.base[t]={};}}
 function enqueue(ops){if(!ops.length)return;S.queue=(S.queue||[]).concat(ops.map(o=>({...o,adm:!!S.adminOn})));save();setTimeout(syncNow,50)}
 async function api(fn,body){if(!API_URL)throw new Error('API_URL belum diisi di config.js');
   const r=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn,dev:S.dev&&S.dev.id,tok:S.dev&&S.dev.tok,pw:ADMINPW||undefined,...body}),redirect:'follow'});

@@ -333,7 +333,9 @@ V.impCard=()=>{const I=S._imp;const old=S.tx.filter(x=>x.imp);const os=impSum(ol
     ${I.warn.length?`<details><summary class="mut" style="cursor:pointer;font-size:13px">${I.warn.length} catatan lain</summary><div class="mut" style="font-size:13px">${I.warn.slice(0,40).map(e=>'Baris '+e.r+': '+esc(e.m)).join('<br>')}</div></details>`:''}
     <div class="row" style="gap:8px">${I.tx.length?`<button class="btn p" data-a="impsave">Simpan ${I.tx.length} transaksi ke aplikasi</button>`:''}<button class="btn" data-a="impbatal">Batal</button></div></div>`}
   return h+'</section>'};
-const _vaL=V.aLaporan;V.aLaporan=()=>_vaL()+V.impCard();
+const _vaL=V.aLaporan;V.aLaporan=()=>_vaL().replace('</h1></div>','</h1></div><button class="btn s" data-a="impgo" style="align-self:center">⇪ Impor penjualan lama</button>')+V.impCard();
+const _vaP=V.aPenjualan;V.aPenjualan=()=>_vaP().replace('</h1></div>','</h1></div><button class="btn s" data-a="impgo" style="align-self:center">⇪ Impor penjualan lama</button>');
+A.impgo=()=>{const go=()=>{const c=document.getElementById('impCard');if(c){c.scrollIntoView({behavior:'smooth',block:'start'});c.classList.add('nx-flash');setTimeout(()=>c.classList.remove('nx-flash'),1600)}};if(!document.getElementById('impCard')){A.nav({dataset:{v:'laporan'}});render();setTimeout(go,60)}else go();return true};
 document.addEventListener('change',e=>{if(e.target.id!=='impFile')return;const f=e.target.files&&e.target.files[0];if(!f)return;toast('Membaca file…');
   loadXLSX().then(X=>f.arrayBuffer().then(buf=>{const wb=X.read(buf,{type:'array'});const nm=wb.SheetNames.find(n=>/penjualan/i.test(n))||wb.SheetNames[0];
     const rows=X.utils.sheet_to_json(wb.Sheets[nm],{header:1,raw:true,defval:''});_impIdx=null;const r=impParse(rows);r.file=f.name;S._imp=r;render();
@@ -343,6 +345,27 @@ A.impsave=()=>{const I=S._imp;if(!I||!S.adminOn)return;let n=0,u=0;for(const x o
 MUT_ACTIONS.add('impsave');
 {const _ko=A.koreksi,_re=A.retur;A.koreksi=b=>{const x=S.tx.find(t=>t.id===b.dataset.v);if(x&&x.imp)return err('corErr','Transaksi impor data lama tidak bisa dikoreksi di kasir. Admin perbaiki di file lalu unggah ulang.');return _ko(b)};
  A.retur=b=>{const x=S.tx.find(t=>t.id===b.dataset.v);if(x&&x.imp)return err('corErr','Transaksi impor data lama tidak bisa diretur.');return _re(b)}}
+// ---- Koreksi hasil SO setelah dikunci (admin, sampai akhir bulan) ----
+const korBatas=tk=>{const b=S.baseT[tk];if(!b)return 0;const d=new Date(b);return new Date(d.getFullYear(),d.getMonth()+1,1).getTime()};
+const korList=tk=>((S.baseKor||{})[tk]||[]);
+V.korForm=tk=>{const K=S.korSku;if(!K||K.toko!==tk)return '';const x=byS[K.sku];if(!x)return '';const cur=withToko(tk,()=>stock(x.sku));
+  const open=now()<korBatas(tk);const L=korList(tk).filter(k=>k.sku===x.sku);
+  return `<div class="nx-korf"><div class="row" style="gap:8px;align-items:baseline"><b>Koreksi hasil SO · ${esc(x.n)}</b><span class="mut">${esc(x.sku)}</span><span class="sp"></span><button class="btn s" data-a="korbatal">Tutup</button></div>
+  ${open?`<div class="mut" style="font-size:13px">Stok sekarang di sistem: <b>${cur}</b> pcs. Isi stok fisik yang benar SEKARANG (hitung ulang barangnya), sistem menyesuaikan hasil SO dengan selisihnya. Batas koreksi: ${new Date(korBatas(tk)-1).toLocaleDateString('id-ID')}.</div>
+  <div class="row" style="gap:8px;flex-wrap:wrap"><label class="l" style="flex:0 0 180px">Stok fisik sekarang<input class="f" id="korKe" inputmode="numeric" placeholder="${cur}"></label><label class="l" style="flex:1 1 260px">Alasan (wajib)<input class="f" id="korWhy" placeholder="mis. salah ketik saat SO, barang di rak lain belum terhitung"></label></div>
+  <div id="korErr" class="err"></div><div><button class="btn p" data-a="korsimpan" data-v="${esc(x.sku)}">Simpan koreksi atas nama ${esc(ADM())}</button></div>`
+  :`<div class="nx-korst no"><b>Batas koreksi hasil SO sudah lewat</b><span>Sesuai aturan, koreksi hasil SO hanya sampai akhir bulan SO (${new Date(korBatas(tk)-1).toLocaleDateString('id-ID')}). Untuk selisih sesudahnya, lakukan SO ulang.</span></div>`}
+  ${L.length?`<div class="mut" style="font-size:13px">Koreksi sebelumnya: ${L.map(k=>`${new Date(k.t).toLocaleDateString('id-ID')} ${hm(k.t)} ${k.dari} → ${k.ke} (${k.d>0?'+':''}${k.d}) oleh ${esc(k.by)}`).join(' · ')}</div>`:''}</div>`};
+A.korbuka=b=>{const tk=S.adminToko||S.toko;S.korSku={toko:tk,sku:b.dataset.v};setTimeout(()=>{const f=document.querySelector('[data-t="'+tk+'"] .nx-korf');if(f){f.scrollIntoView({behavior:'smooth',block:'center'});const i=document.getElementById('korKe');if(i)i.focus()}},30)};
+A.korbatal=()=>{S.korSku=null};
+A.korsimpan=b=>{if(!S.adminOn)return;const K=S.korSku;if(!K)return;const tk=K.toko,sku=b.dataset.v;if(now()>=korBatas(tk))return err('korErr','Batas koreksi sudah lewat.');
+  const v=val('korKe');if(v==='')return err('korErr','Isi stok fisik sekarang.');const ke=num(v);const why=val('korWhy');if(!why)return err('korErr','Alasan wajib diisi.');
+  const dari=withToko(tk,()=>stock(sku));const d=ke-dari;if(!d)return err('korErr','Sama dengan stok sistem, tidak ada yang dikoreksi.');
+  S.base[tk]=S.base[tk]||{};S.base[tk][sku]=(S.base[tk][sku]||0)+d;S.baseKor=S.baseKor||{};(S.baseKor[tk]=S.baseKor[tk]||[]).push({sku,n:byS[sku].n,dari,ke,d,why,by:ADM(),t:now()});
+  S.korSku=null;toast('Hasil SO '+byS[sku].n+' dikoreksi '+(d>0?'+':'')+d+' pcs')};
+MUT_ACTIONS.add('korsimpan');
+V.korLog=tk=>{const L=korList(tk).slice().sort((a,b)=>b.t-a.t);if(!L.length)return '';
+  return `<details style="margin-top:10px"><summary class="mut" style="cursor:pointer;font-size:13px">Riwayat koreksi hasil SO (${L.length})</summary><div class="scroll" style="max-height:260px"><table class="t"><thead><tr><th>Waktu</th><th>Barang</th><th class="r">Semula</th><th class="r">Menjadi</th><th class="r">Selisih</th><th>Alasan</th><th>Admin</th></tr></thead><tbody>${L.map(k=>`<tr><td>${new Date(k.t).toLocaleDateString('id-ID')} ${hm(k.t)}</td><td>${esc(k.n||k.sku)}<div class="mut" style="font-size:12px">${esc(k.sku)}</div></td><td class="r">${k.dari}</td><td class="r">${k.ke}</td><td class="r"><b>${k.d>0?'+':''}${k.d}</b></td><td>${esc(k.why)}</td><td>${esc(k.by)}</td></tr>`).join('')}</tbody></table></div></details>`};
 // ---- Admin Stock: pantau stok per toko ----
 const aMin=x=>/sarung tangan/i.test(x.c||'')?1:5;
 const aStockRows=tk=>withToko(tk,()=>{const b=S.baseT[tk];if(!b)return null;return active().map(x=>({x,s:stock(x.sku)}))});
@@ -353,8 +376,9 @@ V.aStockMon=(tk,ks)=>{const R=aStockRows(tk);const so=S.so[tk];const b=S.baseT[t
   let L=f==='minus'?minus:f==='semua'?R:f==='ada'?R.filter(r=>r.s>0):urg;if(c)L=L.filter(r=>(r.x.c||'')===c);if(q)L=L.filter(r=>q.split(/\s+/).every(w=>(r.x.n+' '+r.x.sku).toLowerCase().includes(w)));
   L=L.slice().sort((a,b)=>f==='semua'||f==='ada'?a.x.n.localeCompare(b.x.n):a.s-b.s);const shown=L.slice(0,400);
   return `<div class="nx-kpis">${kpi('Stok awal',fdate(b),'hasil SO yang dikunci',1)}${kpi('Total stok',tot.toLocaleString('id-ID')+' pcs',R.filter(r=>r.s>0).length+' SKU ada stok')}${kpi('Perlu dipesan',urg.length,hab.length+' habis · sarung tangan ≤ 1, lainnya ≤ 5')}${kpi('Stok minus',minus.length,'perlu dicek ulang')}${nil?kpi('Nilai stok (HPP)',rp(nil),'stok × HPP patokan'):''}</div>
+  ${ks?'':V.korForm(tk)}
   <div class="row" style="gap:8px;align-items:center;margin:10px 0 6px"><span class="mut" style="font-size:13px">${L.length} barang${L.length>shown.length?' (tampil '+shown.length+', persempit dengan cari)':''}</span><span class="sp"></span><button class="btn s" data-a="xlsstok" data-v="${esc(tk)}"${ks?' data-k="1"':''}>Unduh stok (Excel)</button></div>
-  <div class="scroll" style="max-height:460px"><table class="t"><thead><tr><th>SKU</th><th>Barang</th><th>Kategori</th><th class="r">Stok</th><th>Status</th></tr></thead><tbody>${shown.map(r=>`<tr><td>${esc(r.x.sku)}</td><td>${esc(r.x.n)}</td><td class="mut">${esc(r.x.c||'')}</td><td class="r"><b>${r.s}</b></td><td>${r.s<0?'<span class="chip c-bad">Minus</span>':r.s===0?'<span class="chip c-bad">Habis</span>':r.s<=aMin(r.x)?'<span class="chip c-warn">Pesan</span>':'<span class="chip c-ok">Aman</span>'}</td></tr>`).join('')||'<tr><td colspan="5" class="mut">Tidak ada barang.</td></tr>'}</tbody></table></div>`};
+  <div class="scroll" style="max-height:460px"><table class="t"><thead><tr><th>SKU</th><th>Barang</th><th>Kategori</th><th class="r">Stok</th><th>Status</th>${ks?'':'<th></th>'}</tr></thead><tbody>${shown.map(r=>`<tr><td>${esc(r.x.sku)}</td><td>${esc(r.x.n)}</td><td class="mut">${esc(r.x.c||'')}</td><td class="r"><b>${r.s}</b></td><td>${r.s<0?'<span class="chip c-bad">Minus</span>':r.s===0?'<span class="chip c-bad">Habis</span>':r.s<=aMin(r.x)?'<span class="chip c-warn">Pesan</span>':'<span class="chip c-ok">Aman</span>'}${korList(tk).some(k=>k.sku===r.x.sku)?' <span class="chip">dikoreksi</span>':''}</td>${ks?'':`<td class="r"><button class="btn s" data-a="korbuka" data-v="${esc(r.x.sku)}">Koreksi</button></td>`}</tr>`).join('')||'<tr><td colspan="6" class="mut">Tidak ada barang.</td></tr>'}</tbody></table></div>${ks?'':V.korLog(tk)}`};
 V.aStockBar=()=>{const f=S.asf||'urgent';const cats=[...new Set(active().map(x=>x.c).filter(Boolean))].sort();
   return `<section class="nx-card"><div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><div class="nx-seg">${[['urgent','Perlu dipesan'],['minus','Minus'],['ada','Ada stok'],['semua','Semua']].map(([k,l])=>`<button data-a="asf" data-v="${k}" class="${f===k?'on':''}">${l}</button>`).join('')}</div>
   <select class="f" id="asc" style="max-width:220px"><option value="">Semua kategori</option>${cats.map(c=>`<option${S.asc===c?' selected':''}>${esc(c)}</option>`).join('')}</select>
