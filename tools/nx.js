@@ -277,6 +277,71 @@ A.tutupsus=()=>{const k=curKas();if(!k)return;const sys=kasSys(k);const f=val('f
 MUT_ACTIONS.add('tutupsus');
 const _abayar=A.bayar;if(_abayar)A.bayar=b=>{if(kasStale(S.toko)){toast('Kas kemarin belum ditutup. Tutup kas susulan dulu.');return}return _abayar(b)};
 const _vw0=V.widget;V.widget=()=>{const h=_vw0();const al=kasAlert(S.adminOn?TKS():[S.toko]);return al?al+h:h};
+// ---- Impor penjualan lama (sebelum SO) ----
+const IMP_PAY=v=>{v=String(v||'').toLowerCase().replace(/\s+/g,' ').trim();if(!v)return null;if(/tunai|cash|kas$/.test(v))return 'Tunai';if(/qris|qr/.test(v))return 'QRIS';if(/grosir/.test(v))return 'TF grosir';if(/tf|transfer|trf|bca|bank/.test(v))return 'TF reguler';return null};
+const impNorm=v=>String(v||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+let _impIdx=null,_impTok=null;const impFind=(n,hg,tk)=>{if(!_impIdx){_impIdx={};_impTok=[];for(const x of Object.values(byS)){if(x.baru)continue;const q=impNorm(x.n);if(q&&!_impIdx[q])_impIdx[q]=x.sku;_impTok.push([x,new Set(q.split(' '))])}}
+  const q=impNorm(n);if(!q)return null;if(_impIdx[q])return {sku:_impIdx[q]};const T=q.split(' ').filter(w=>w.length>1);if(!T.length)return null;
+  let C=_impTok.filter(([x,ws])=>T.every(w=>ws.has(w)||[...ws].some(v=>v.startsWith(w)&&w.length>=3)));if(C.length>1&&hg){const P=C.filter(([x])=>Math.round(tk==='Toko Atas'?x.ta:x.sm)===hg||Math.round(x.hk)===hg);if(P.length)C=P}
+  return C.length===1?{sku:C[0][0].sku,mirip:1}:null};
+const impDate=(d,j)=>{if(typeof d==='number'||typeof j==='number'){const ser=typeof d==='number'?d:null;let y,mo,da,fr=0;
+    if(ser!=null){const u=new Date(Math.round((Math.floor(ser)-25569)*864e5));y=u.getUTCFullYear();mo=u.getUTCMonth();da=u.getUTCDate();fr=ser-Math.floor(ser)}else{const k=impDate(d,'');if(!k)return null;const u=new Date(k);y=u.getFullYear();mo=u.getMonth();da=u.getDate()}
+    if(typeof j==='number')fr=j-Math.floor(j);else if(String(j||'').trim()){const t=String(j).match(/^(\d{1,2})[:.](\d{2})/);if(t)fr=(+t[1]*60+ +t[2])/1440}
+    const mins=Math.round(fr*1440);return new Date(y,mo,da,Math.floor(mins/60),mins%60,0,0).getTime()}
+  d=String(d||'').trim();j=String(j||'').trim();let m=d.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})(?:[ T]+(\d{1,2})[:.](\d{2}))?/),y,mo,da,h=0,mi=0;
+  if(m){da=+m[1];mo=+m[2];y=+m[3];if(y<100)y+=2000;if(m[4]!=null){h=+m[4];mi=+m[5]}}else if((m=d.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:[ T]+(\d{1,2}):(\d{2}))?/))){y=+m[1];mo=+m[2];da=+m[3];if(m[4]!=null){h=+m[4];mi=+m[5]}}else return null;
+  const t=j.match(/^(\d{1,2})[:.](\d{2})/);if(t){h=+t[1];mi=+t[2]}if(mo<1||mo>12||da<1||da>31||h>23||mi>59)return null;const x=new Date(y,mo-1,da,h,mi,0,0);return x.getMonth()===mo-1?x.getTime():null};
+const impHash=str=>{let h=5381;for(let i=0;i<str.length;i++)h=((h<<5)+h+str.charCodeAt(i))>>>0;return h.toString(36).toUpperCase()};
+function impParse(rows){const H=(rows[0]||[]).map(h=>impNorm(h));const col=(...names)=>{for(const n of names){const i=H.indexOf(impNorm(n));if(i>=0)return i}return -1};
+  const C={tg:col('TANGGAL','WAKTU'),jm:col('JAM'),tk:col('TOKO'),pic:col('PIC','KASIR','SHIFT'),sku:col('SKU'),nm:col('NAMA BARANG','NAMA PRODUK'),q:col('QTY','JUMLAH'),sat:col('SATUAN'),hg:col('HARGA SATUAN','HARGA'),ds:col('DISKON'),cb:col('CARA BAYAR','SISTEM BAYAR'),md:col('ECERAN/GROSIR','MODE'),nt:col('NO NOTA','NOTA'),kt:col('KETERANGAN','KET')};
+  const out={err:[],warn:[],tx:[],lines:0,miss:{},mirip:{}};if(C.tg<0||C.nm<0||C.q<0||C.hg<0||C.cb<0||C.tk<0){out.err.push({r:1,m:'Judul kolom tidak sesuai template. Pakai file Template Impor Penjualan dan jangan ubah baris judul.'});return out}
+  const g=(r,i)=>i<0?'':String(r[i]==null?'':r[i]).trim();const G={};
+  for(let r=1;r<rows.length;r++){const R=rows[r]||[];if(!R.some(v=>String(v==null?'':v).trim()))continue;const no=r+1;
+    const tk=/atas/i.test(g(R,C.tk))?'Toko Atas':/sport|bawah/i.test(g(R,C.tk))?'Sportsmart':null;if(!tk){out.err.push({r:no,m:'TOKO harus Sportsmart atau Toko Atas'});continue}
+    const t=impDate(R[C.tg],C.jm<0?'':R[C.jm]);if(!t){out.err.push({r:no,m:'TANGGAL/JAM tidak terbaca (pakai dd/mm/yyyy dan hh:mm)'});continue}
+    const so=S.so&&S.so[tk];const cut=so&&so.start?so.start:new Date(2026,11,27).getTime();if(t>=cut){out.err.push({r:no,m:'Tanggal '+new Date(t).toLocaleDateString('id-ID')+' sudah masuk masa SO/aplikasi baru. Hanya penjualan sebelum SO yang boleh diimpor'});continue}
+    const q=num(g(R,C.q)),hg=num(g(R,C.hg)),ds=num(g(R,C.ds));if(q<=0){out.err.push({r:no,m:'QTY harus lebih dari 0'});continue}if(hg<=0){out.err.push({r:no,m:'HARGA SATUAN kosong'});continue}
+    const md=/grosir/i.test(g(R,C.md))?'Grosir':'Eceran';let cb=IMP_PAY(g(R,C.cb));if(cb==='TF reguler'&&md==='Grosir'&&!/reguler/i.test(g(R,C.cb)))cb='TF grosir';if(!cb){out.err.push({r:no,m:'CARA BAYAR "'+g(R,C.cb)+'" tidak dikenal (Tunai, QRIS, TF grosir, TF reguler)'});continue}
+    const nm=g(R,C.nm);let sku=g(R,C.sku).toUpperCase();if(sku&&!byS[sku]){out.warn.push({r:no,m:'SKU '+sku+' tidak ada di katalog, dicocokkan lewat nama'});sku=''}if(!sku){const f=impFind(nm,hg,tk);if(f){sku=f.sku;if(f.mirip){out.mirip[nm]=byS[sku].n+' ('+sku+')'}}}
+    if(!sku){out.miss[nm]=(out.miss[nm]||0)+1}if(!sku&&!nm){out.err.push({r:no,m:'NAMA BARANG kosong'});continue}
+    const pic=g(R,C.pic)||'—';if(pic!=='—'&&!(KASIR[tk]||[]).includes(pic))out.warn.push({r:no,m:'PIC "'+pic+'" tidak ada di daftar kasir '+tk+' (tetap diimpor)'});
+    const kem=/kem|lusin|slop|pak|box|dus|pack|kodi/i.test(g(R,C.sat));let it;
+    if(kem&&sku){const k=units(byS[sku]).find(u=>u.u==='kem');if(k)it={sku,n:'',why:'',q:q*k.isi,p:Math.round(hg/k.isi*100)/100,un:k.n,uq:q,up:hg,isi:k.isi};else out.warn.push({r:no,m:'Satuan kemasan untuk '+nm+' tidak ada di katalog, dihitung per pcs'})}
+    if(!it)it={sku,n:sku?'':nm,why:sku?'':nm,q,p:hg};it.hpp=sku?byS[sku].hpp:null;const kt=g(R,C.kt);if(kt)it.why=(it.why&&it.why!==nm?it.why+' · ':sku?'':it.why+' · ')+kt;
+    const nt=g(R,C.nt);const key=nt?tk+'|'+dkey(t)+'|N'+nt:tk+'|'+t+'|'+pic+'|'+cb+'|'+md;
+    const x=G[key]||(G[key]={key,toko:tk,t,kasir:pic,mode:md,items:[],disc:0,pay:{},rows:[]});x.items.push(it);x.disc+=ds;const lt=Math.round((it.uq!=null?it.uq*it.up:it.q*it.p))-ds;x.pay[cb]=(x.pay[cb]||0)+lt;x.rows.push(no);if(t<x.t)x.t=t;out.lines++}
+  for(const x of Object.values(G)){const total=Object.values(x.pay).reduce((a,b)=>a+b,0);
+    out.tx.push({id:'IMP-'+pre(x.toko)+'-'+new Date(x.t).toISOString().slice(2,10).replace(/-/g,'')+'-'+impHash(x.key),toko:x.toko,kasir:x.kasir,t:x.t,kasId:null,mode:x.mode,items:x.items,disc:x.disc,discWhy:x.disc?'Diskon (impor data lama)':'',total,pays:Object.entries(x.pay).map(([m,amt])=>({m,amt})),kemb:0,status:'SELESAI',imp:1,why:'Impor data lama'})}
+  out.tx.sort((a,b)=>a.t-b.t);return out}
+const impSum=T=>{const r={};for(const x of T){const k=x.toko;const o=r[k]||(r[k]={n:0,omzet:0,days:{},from:x.t,to:x.t,m:{}});o.n++;o.omzet+=x.total;o.days[dkey(x.t)]=(o.days[dkey(x.t)]||0)+x.total;o.from=Math.min(o.from,x.t);o.to=Math.max(o.to,x.t);for(const p of x.pays)o.m[p.m]=(o.m[p.m]||0)+p.amt}return r};
+V.impCard=()=>{const I=S._imp;const old=S.tx.filter(x=>x.imp);const os=impSum(old);
+  let h=`<section class="nx-card" id="impCard"><div class="row" style="align-items:center;gap:8px"><h3 style="margin:0">Impor penjualan lama (sebelum SO)</h3><span class="sp"></span><a class="btn s" href="${/\/(baru|lama)\//.test(location.pathname)?'../':''}template/Template_Impor_Penjualan.xlsx" download>Unduh template</a></div>
+  <p class="mut" style="margin:6px 0 10px">Untuk rekap omzet 1–26 Des dari spreadsheet lama. Data impor masuk laporan, omzet per PIC, barang terjual dan Excel, tetapi <b>tidak mengubah stok dan kas</b>. Transaksi bertanda "Impor" dan tidak bisa dikoreksi kasir. Unggah file yang sama lagi = data diperbarui, tidak dobel.</p>
+  ${old.length?`<div class="nx-imp-old">${Object.entries(os).map(([t,o])=>`<div><b>${esc(t)}</b> · sudah diimpor ${o.n} transaksi · ${rp(o.omzet)} · ${new Date(o.from).toLocaleDateString('id-ID')}–${new Date(o.to).toLocaleDateString('id-ID')}</div>`).join('')}</div>`:''}
+  <label class="btn" style="display:inline-flex;align-items:center;gap:6px;cursor:pointer">Pilih file Excel (.xlsx)<input type="file" id="impFile" accept=".xlsx,.xls" style="display:none"></label>`;
+  if(I){const sm=impSum(I.tx);const days=Object.keys(Object.values(sm).reduce((a,o)=>Object.assign(a,o.days),{})).sort();
+    const clash=[];for(const [t,o] of Object.entries(sm))for(const d of Object.keys(o.days)){const n=S.tx.filter(x=>x.toko===t&&!x.imp&&dkey(x.t)===d).length;if(n)clash.push(t+' '+d+' ('+n+' transaksi aplikasi)')}
+    h+=`<div class="nx-imp-pv"><div class="mut" style="font-size:13px">File: ${esc(I.file)} · ${I.lines} baris barang terbaca → ${I.tx.length} transaksi</div>
+    ${Object.entries(sm).map(([t,o])=>`<div class="nx-imp-t"><div class="row" style="gap:8px;align-items:baseline"><b>${esc(t)}</b><span class="mut">${o.n} transaksi · ${new Date(o.from).toLocaleDateString('id-ID')}–${new Date(o.to).toLocaleDateString('id-ID')}</span><span class="sp"></span><b>${rp(o.omzet)}</b></div>
+      <div class="mut" style="font-size:13px">${Object.entries(o.m).map(([m,a])=>m+' '+rp(a)).join(' · ')}</div>
+      <details><summary class="mut" style="cursor:pointer;font-size:13px">Omzet per hari (cocokkan dengan spreadsheet lama)</summary><table class="t"><tbody>${Object.entries(o.days).sort().map(([d,a])=>`<tr><td>${d.split('-').reverse().join('/')}</td><td class="r">${rp(a)}</td></tr>`).join('')}</tbody></table></details></div>`).join('')}
+    ${clash.length?`<div class="nx-korst wait"><b>Tanggal ini sudah punya transaksi dari aplikasi kasir</b><span>${esc(clash.join(', '))}. Pastikan baris di file bukan penjualan yang sudah diinput di aplikasi, supaya omzet tidak dobel.</span></div>`:''}
+    ${I.err.length?`<div class="nx-korst no"><b>${I.err.length} baris dilewati (tidak diimpor)</b><span>${I.err.slice(0,15).map(e=>'Baris '+e.r+': '+esc(e.m)).join('<br>')}${I.err.length>15?'<br>…dan '+(I.err.length-15)+' lagi':''}</span></div>`:''}
+    ${Object.keys(I.miss).length?`<div class="nx-korst wait"><b>${Object.keys(I.miss).length} nama barang tidak ketemu di katalog</b><span>Tetap masuk omzet sebagai "Barang belum terdaftar". Kalau mau masuk rekap per barang, isi kolom SKU lalu unggah ulang:<br>${Object.entries(I.miss).slice(0,15).map(([n,c])=>esc(n)+' ('+c+' baris)').join(', ')}${Object.keys(I.miss).length>15?', …':''}</span></div>`:''}
+    ${Object.keys(I.mirip).length?`<details><summary class="mut" style="cursor:pointer;font-size:13px">${Object.keys(I.mirip).length} nama dicocokkan otomatis (mirip), cek dulu</summary><div class="mut" style="font-size:13px">${Object.entries(I.mirip).slice(0,60).map(([a,b])=>esc(a)+' → '+esc(b)).join('<br>')}</div></details>`:''}
+    ${I.warn.length?`<details><summary class="mut" style="cursor:pointer;font-size:13px">${I.warn.length} catatan lain</summary><div class="mut" style="font-size:13px">${I.warn.slice(0,40).map(e=>'Baris '+e.r+': '+esc(e.m)).join('<br>')}</div></details>`:''}
+    <div class="row" style="gap:8px">${I.tx.length?`<button class="btn p" data-a="impsave">Simpan ${I.tx.length} transaksi ke aplikasi</button>`:''}<button class="btn" data-a="impbatal">Batal</button></div></div>`}
+  return h+'</section>'};
+const _vaL=V.aLaporan;V.aLaporan=()=>_vaL()+V.impCard();
+document.addEventListener('change',e=>{if(e.target.id!=='impFile')return;const f=e.target.files&&e.target.files[0];if(!f)return;toast('Membaca file…');
+  loadXLSX().then(X=>f.arrayBuffer().then(buf=>{const wb=X.read(buf,{type:'array'});const nm=wb.SheetNames.find(n=>/penjualan/i.test(n))||wb.SheetNames[0];
+    const rows=X.utils.sheet_to_json(wb.Sheets[nm],{header:1,raw:true,defval:''});_impIdx=null;const r=impParse(rows);r.file=f.name;S._imp=r;render();
+    setTimeout(()=>{const c=document.getElementById('impCard');if(c)c.scrollIntoView({behavior:'smooth',block:'start'})},50)})).catch(er=>toast('File tidak bisa dibaca: '+(er&&er.message||er)))});
+A.impbatal=()=>{S._imp=null};
+A.impsave=()=>{const I=S._imp;if(!I||!S.adminOn)return;let n=0,u=0;for(const x of I.tx){const i=S.tx.findIndex(t=>t.id===x.id);if(i>=0){S.tx[i]=x;u++}else{S.tx.push(x);n++}}S._imp=null;toast(n+' transaksi lama diimpor'+(u?', '+u+' diperbarui':'')+'. Sedang dikirim ke server, biarkan aplikasi tetap terbuka.')};
+MUT_ACTIONS.add('impsave');
+{const _ko=A.koreksi,_re=A.retur;A.koreksi=b=>{const x=S.tx.find(t=>t.id===b.dataset.v);if(x&&x.imp)return err('corErr','Transaksi impor data lama tidak bisa dikoreksi di kasir. Admin perbaiki di file lalu unggah ulang.');return _ko(b)};
+ A.retur=b=>{const x=S.tx.find(t=>t.id===b.dataset.v);if(x&&x.imp)return err('corErr','Transaksi impor data lama tidak bisa diretur.');return _re(b)}}
 // ---- aksi ----
 const stampAdm=()=>{const n=ADM(),t0=now()-15000;for(const s of S.setor)if(s.ok&&!s.okBy)s.okBy=n;for(const c of S.closes)if(c.ok&&!c.okBy)c.okBy=n;for(const p of S.pending){if(p.done&&!p.okBy)p.okBy=n;if(p.done&&!p.res)p.res='DISETUJUI'};for(const m of S.mut)if((m.st==='SETUJU'||m.st==='TOLAK')&&(m.okBy==='Admin'||!m.okBy)&&(m.okT||0)>t0)m.okBy=n};
 for(const a of MUT_ACTIONS){const f=A[a];if(f)A[a]=b=>{const r=f(b);if(S.adminOn)stampAdm();return r}}

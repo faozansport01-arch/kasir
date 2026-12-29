@@ -162,3 +162,13 @@ Supaya target omzet dan nama admin muncul:
 3. Terapkan › Kelola deployment › Versi baru.
 
 Kalau ada masalah di versi baru, buka lagi alamat lama. Datanya tetap sama.
+
+## Impor penjualan lama (1–26 Des 2026, sebelum SO)
+
+Untuk rekap laporan saja: omzet, omzet per PIC, barang terjual, cara bayar, laba, dan unduhan Excel. **Tidak mengubah stok dan kas.**
+
+1. Unduh template: Admin › Laporan › kartu "Impor penjualan lama" › Unduh template (file `template/Template_Impor_Penjualan.xlsx`).
+2. Isi sheet **Penjualan** dari spreadsheet lama (petunjuk ada di sheet Petunjuk, contoh di sheet Contoh). Simpan sebagai .xlsx.
+3. Di perangkat admin: Laporan › Pilih file Excel › cek pratinjau (omzet per hari, baris dilewati, nama barang tidak ketemu) › Simpan.
+4. Biarkan aplikasi terbuka sampai "0 menunggu kirim". Unggah ulang file yang sama = diperbarui, tidak dobel.
+5. Tanggal mulai SO toko (atau 27 Des ke atas) ditolak otomatis. Transaksi impor ber-ID `IMP-…` dan tidak bisa dikoreksi/retur di kasir.
