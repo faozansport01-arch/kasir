@@ -372,6 +372,7 @@ function latest_(k) {
 function guard_(a, k, v) {
   if (a.admin) return v;
   var p = k.split('/')[0];
+  if (v == null && ['tx', 'out', 'setor'].indexOf(p) >= 0) throw new Error('Hanya admin yang bisa menghapus data');
   if (p === 'so') {
     // non-admin hanya boleh menambah rak lain / tanda rak kosong pada sesi yang sedang berjalan
     var cur = latest_(k);
@@ -601,13 +602,19 @@ function deleteRow_(name, id) {
   if (f) sh.deleteRow(f.getRow());
 }
 
+function deleteAll_(name, id) {
+  var sh = sh_(name);
+  var rows = sh.getRange('A:A').createTextFinder(String(id)).matchEntireCell(true).findAll().map(function (f) { return f.getRow(); }).filter(function (r) { return r >= 2; });
+  rows.sort(function (a, b) { return b - a; }).forEach(function (r) { sh.deleteRow(r); });
+}
+
 function d_(t) { return t ? new Date(Number(t)) : ''; }
 function payOf_(x, m) { var s = 0; (x.pays || []).forEach(function (p) { if (p.m === m) s += Number(p.amt) || 0; }); return s; }
 
 function project_(k, v, a) {
   var seg = k.split('/'), p = seg[0], toko = seg[1];
   if (p === 'tx') {
-    if (!v) return;
+    if (!v) { var did = seg.slice(2).join('/'); deleteRow_('TRANSAKSI', did); deleteAll_('ITEM', did); return; }
     var sh = sh_('TRANSAKSI');
     var exists = sh.getRange('A:A').createTextFinder(String(v.id)).matchEntireCell(true).findNext();
     upsertRow_('TRANSAKSI', v.id, [v.id, d_(v.t), v.toko, v.kasir || '', v.mode || '', v.disc || 0, v.discWhy || '', v.total || 0,
@@ -636,8 +643,8 @@ function project_(k, v, a) {
   }
   if (p === 'kas') { if (v) upsertRow_('KAS', v.id, [v.id, toko, v.by, d_(v.t), v.modal, v.why || '']); return; }
   if (p === 'closes') { if (v) upsertRow_('TUTUP KAS', v.id, [v.id, v.kasId, v.toko, v.by, d_(v.t), v.sys, v.fis, v.d, v.why || '', v.ok ? 'YA' : '']); return; }
-  if (p === 'out') { if (v) upsertRow_('PENGELUARAN', v.id, [v.id, v.toko, v.kasId, d_(v.t), v.amt, v.why || '', v.by || '']); return; }
-  if (p === 'setor') { if (v) upsertRow_('SETORAN', v.id, [v.id, v.toko, v.kasId, d_(v.t), v.amt, v.why || '', v.by || '', v.ok ? 'DITERIMA' : 'MENUNGGU']); return; }
+  if (p === 'out') { if (!v) { deleteRow_('PENGELUARAN', seg.slice(2).join('/')); return; } if (v) upsertRow_('PENGELUARAN', v.id, [v.id, v.toko, v.kasId, d_(v.t), v.amt, v.why || '', v.by || '']); return; }
+  if (p === 'setor') { if (!v) { deleteRow_('SETORAN', seg.slice(2).join('/')); return; } if (v) upsertRow_('SETORAN', v.id, [v.id, v.toko, v.kasId, d_(v.t), v.amt, v.why || '', v.by || '', v.ok ? 'DITERIMA' : 'MENUNGGU']); return; }
   if (p === 'loss') { if (v) upsertRow_('LOSS SALE', v.id, [v.id, v.toko, d_(v.t), v.what, v.note || '', v.by || '']); return; }
   if (p === 'mut') {
     if (v) upsertRow_('MUTASI', v.no, [v.no, v.toko, d_(v.t), v.jenis, v.dir === 'in' ? 'MASUK' : 'KELUAR', v.sku, v.n || '', v.q, v.why || '', v.by || '', v.st || 'MENUNGGU', d_(v.okT), v.rj || '']);

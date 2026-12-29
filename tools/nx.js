@@ -328,11 +328,11 @@ function impKasParse(rows){const H=(rows[0]||[]).map(h=>impNorm(h));const col=(.
     const rec={id,toko:tk,kasId:null,amt,why:why||(jn==='setor'?'Setoran (data lama)':'Pengeluaran (data lama)'),t,by:by||'—',imp:1};if(jn==='setor'){rec.ok=true;rec.okBy='Data lama'}out[jn].push(rec)}
   return out}
 const impSum=T=>{const r={};for(const x of T){const k=x.toko;const o=r[k]||(r[k]={n:0,omzet:0,days:{},from:x.t,to:x.t,m:{}});o.n++;o.omzet+=x.total;o.days[dkey(x.t)]=(o.days[dkey(x.t)]||0)+x.total;o.from=Math.min(o.from,x.t);o.to=Math.max(o.to,x.t);for(const p of x.pays)o.m[p.m]=(o.m[p.m]||0)+p.amt}return r};
-V.impCard=()=>{const I=S._imp;const old=S.tx.filter(x=>x.imp);const os=impSum(old);const ok=[...S.setor,...S.out].filter(x=>x.imp);
+V.impCard=()=>{const I=S._imp;const old=S.tx.filter(x=>x.imp);const os=impSum(old);const ok=[...S.setor,...S.out].filter(x=>x.imp);const _okShow=0;
   let h=`<section class="nx-card" id="impCard"><div class="row" style="align-items:center;gap:8px"><h3 style="margin:0">Impor penjualan lama (sebelum SO)</h3><span class="sp"></span><a class="btn s" href="${/\/(baru|lama)\//.test(location.pathname)?'../':''}template/Template_Impor_Penjualan.xlsx" download>Unduh template</a></div>
   <p class="mut" style="margin:6px 0 10px">Untuk rekap omzet 1–26 Des dari spreadsheet lama. Data impor masuk laporan, omzet per PIC, barang terjual dan Excel, tetapi <b>tidak mengubah stok dan kas</b>. Transaksi bertanda "Impor" dan tidak bisa dikoreksi kasir. Unggah file yang sama lagi = data diperbarui, tidak dobel.</p>
-  ${old.length?`<div class="nx-imp-old">${Object.entries(os).map(([t,o])=>`<div><b>${esc(t)}</b> · sudah diimpor ${o.n} transaksi · ${rp(o.omzet)} · ${new Date(o.from).toLocaleDateString('id-ID')}–${new Date(o.to).toLocaleDateString('id-ID')}</div>`).join('')}</div>`:''}
-  ${ok.length?`<div class="nx-imp-old" style="margin-top:-4px">Kas lama sudah diimpor: ${S.setor.filter(x=>x.imp).length} setoran · ${S.out.filter(x=>x.imp).length} pengeluaran</div>`:''}
+  ${(old.length||ok.length)?`<div class="nx-imp-old">${['Sportsmart','Toko Atas'].map(t=>{const o=os[t];const ns=S.setor.filter(x=>x.imp&&x.toko===t).length,no=S.out.filter(x=>x.imp&&x.toko===t).length;if(!o&&!ns&&!no)return '';
+    return `<div class="row" style="gap:8px;align-items:center"><span><b>${esc(t)}</b> · sudah diimpor ${o?o.n+' transaksi · '+rp(o.omzet)+' · '+new Date(o.from).toLocaleDateString('id-ID')+'–'+new Date(o.to).toLocaleDateString('id-ID'):'0 transaksi'}${ns||no?' · '+ns+' setoran · '+no+' pengeluaran':''}</span><span class="sp"></span><button class="btn s d" data-a="impdel" data-v="${esc(t)}">Batalkan impor ${esc(t)}</button></div>`}).join('')}</div>`:''}
   <label class="btn" style="display:inline-flex;align-items:center;gap:6px;cursor:pointer">Pilih file Excel (.xlsx)<input type="file" id="impFile" accept=".xlsx,.xls" style="display:none"></label>`;
   if(I){const sm=impSum(I.tx);const days=Object.keys(Object.values(sm).reduce((a,o)=>Object.assign(a,o.days),{})).sort();
     const clash=[];for(const [t,o] of Object.entries(sm))for(const d of Object.keys(o.days)){const n=S.tx.filter(x=>x.toko===t&&!x.imp&&dkey(x.t)===d).length;if(n)clash.push(t+' '+d+' ('+n+' transaksi aplikasi)')}
@@ -360,6 +360,11 @@ A.impsave=()=>{const I=S._imp;if(!I||!S.adminOn)return;let n=0,u=0;for(const x o
   let k=0;for(const c of ['setor','out'])for(const x of (I.kas&&I.kas[c])||[]){const i=S[c].findIndex(t=>t.id===x.id);if(i>=0)S[c][i]=x;else S[c].push(x);k++}
   S._imp=null;toast((n||u?n+' transaksi lama diimpor'+(u?', '+u+' diperbarui':''):'')+(k?(n||u?' · ':'')+k+' catatan kas lama':'')+'. Sedang dikirim ke server, biarkan aplikasi tetap terbuka.')};
 MUT_ACTIONS.add('impsave');
+A.impdel=b=>{const tk=b.dataset.v;if(!S.adminOn)return;const n=S.tx.filter(x=>x.imp&&x.toko===tk).length,ns=S.setor.filter(x=>x.imp&&x.toko===tk).length,no=S.out.filter(x=>x.imp&&x.toko===tk).length;
+  if(!confirm('Batalkan impor data lama '+tk+'?\n\nYang dihapus: '+n+' transaksi, '+ns+' setoran, '+no+' pengeluaran hasil impor (ID IMP-…).\nTransaksi asli dari aplikasi kasir tidak ikut terhapus.\n\nSetelah dibatalkan, file bisa diunggah ulang kapan saja.'))return true;
+  S.tx=S.tx.filter(x=>!(x.imp&&x.toko===tk));S.setor=S.setor.filter(x=>!(x.imp&&x.toko===tk));S.out=S.out.filter(x=>!(x.imp&&x.toko===tk));S._imp=null;toast('Impor '+tk+' dibatalkan: '+n+' transaksi'+(ns+no?', '+(ns+no)+' catatan kas':'')+' dihapus. Sedang dikirim ke server.')};
+MUT_ACTIONS.add('impdel');
+
 {const _ko=A.koreksi,_re=A.retur;A.koreksi=b=>{const x=S.tx.find(t=>t.id===b.dataset.v);if(x&&x.imp)return err('corErr','Transaksi impor data lama tidak bisa dikoreksi di kasir. Admin perbaiki di file lalu unggah ulang.');return _ko(b)};
  A.retur=b=>{const x=S.tx.find(t=>t.id===b.dataset.v);if(x&&x.imp)return err('corErr','Transaksi impor data lama tidak bisa diretur.');return _re(b)}}
 // ---- Koreksi hasil SO setelah dikunci (admin, sampai akhir bulan) ----
