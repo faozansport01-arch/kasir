@@ -474,6 +474,11 @@ V.lapCard=(tks)=>{const P=period();const st=S.lapSel||{};const tk=tks.includes(s
 A.lpsel=b=>{S.lapSel=Object.assign(S.lapSel||{},{[b.dataset.f]:b.dataset.v})};
 A.lpbuka=b=>{lapOpen(b.dataset.t,b.dataset.v);return true};
 const _vlK=V.laporanK;V.laporanK=()=>_vlK()+V.lapCard([S.toko]);
+// ---- Cegah tambah dobel saat ketuk item (ketukan ganda / layar belum selesai update) ----
+{let _lastAdd={v:'',t:0};document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-a="add"]');if(!b)return;const t=performance.now();
+  if(b.dataset.v===_lastAdd.v&&t-_lastAdd.t<450){e.stopImmediatePropagation();e.preventDefault();return}_lastAdd={v:b.dataset.v,t}},true)}
+const _vkB=V.kasir;V.kasir=()=>{let h=_vkB();const q={};for(const l of S.cart||[])if(l.sku){const u=units(byS[l.sku]||{}).find(x=>x.u===(l.u||'pcs'));q[l.sku]=(q[l.sku]||0)+l.q*((u&&u.isi)||1)}
+  for(const k in q)h=h.split(`data-a="add" data-v="${k}">`).join(`data-a="add" data-v="${k}"><span class="nx-inc" aria-label="${q[k]} pcs di keranjang">${q[k]}</span>`);return h};
 // ---- aksi ----
 const stampAdm=()=>{const n=ADM(),t0=now()-15000;for(const s of S.setor)if(s.ok&&!s.okBy)s.okBy=n;for(const c of S.closes)if(c.ok&&!c.okBy)c.okBy=n;for(const p of S.pending){if(p.done&&!p.okBy)p.okBy=n;if(p.done&&!p.res)p.res='DISETUJUI'};for(const m of S.mut)if((m.st==='SETUJU'||m.st==='TOLAK')&&(m.okBy==='Admin'||!m.okBy)&&(m.okT||0)>t0)m.okBy=n};
 for(const a of MUT_ACTIONS){const f=A[a];if(f)A[a]=b=>{const r=f(b);if(S.adminOn)stampAdm();return r}}
