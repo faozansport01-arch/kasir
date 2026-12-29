@@ -127,8 +127,9 @@ V.aPenjualan=()=>{const P=period();const tks=TKS();const L=tks.flatMap(tk=>TXT(t
   ${tks.length>1?`<div class="nx-split">${tks.map(tk=>{const s=stats(L.filter(x=>x.toko===tk));return `<span><b>${esc(tk)}</b> ${rp(s.omzet)} · ${s.n} transaksi · Tunai ${rp(s.m['Tunai'])} · QRIS ${rp(s.m['QRIS'])} · TF ${rp(s.m['TF grosir']+s.m['TF reguler'])}</span>`}).join('')}</div>`:''}
   <section class="nx-card"><div class="nx-seg">${tabs.map(([k,l])=>`<button data-a="atab" data-v="${k}" class="${tab===k?'on':''}">${l}</button>`).join('')}</div>${body}</section>`};
 V.aStock=()=>{const tks=TKS();return `<div class="nx-head"><div><span class="mut">Admin ${esc(ADM())} · ${esc(tks.join(' + '))}</span><h1>Stock</h1></div><span class="sp"></span>${tokoBar()}</div>
-  <p class="mut" style="margin:0 0 10px">Hasil SO per toko dalam satu layar. Penguncian tetap per toko.</p>
-  ${tks.map(tk=>atk(tk,`<section class="nx-card nx-store"><div class="nx-ch"><h2>${esc(tk)}</h2></div>${withToko(tk,()=>V.soAdmin())}</section>`)).join('')}
+  ${V.aStockBar()}
+  ${tks.map(tk=>atk(tk,`<section class="nx-card nx-store"><div class="nx-ch"><h2>Stok ${esc(tk)}</h2><span class="mut">stok sekarang = hasil SO − terjual ± keluar/masuk</span></div>${V.aStockMon(tk)}</section>`)).join('')}
+  ${tks.map(tk=>atk(tk,`<section class="nx-card nx-store"><div class="nx-ch"><h2>Stock opname · ${esc(tk)}</h2></div>${withToko(tk,()=>V.soAdmin())}</section>`)).join('')}
   ${tks.map(tk=>atk(tk,`<section class="nx-card"><div class="nx-ch"><h2>Barang keluar / masuk · ${esc(tk)}</h2></div>${withToko(tk,()=>V.rekapMut())}</section>`)).join('')}`};
 V.aApproval=()=>{const tks=TKS();let dev='';const parts=tks.map((tk,ix)=>withToko(tk,()=>{const p=S.rep;S.rep='acc';let h;try{h=V.laporan()}finally{S.rep=p}
     h=h.replace(/^[\s\S]*?<div class="accbar">/,'<div class="accbar">');const i=h.indexOf('<h2 style="font-size:20px">Perangkat baru</h2>');
@@ -342,6 +343,27 @@ A.impsave=()=>{const I=S._imp;if(!I||!S.adminOn)return;let n=0,u=0;for(const x o
 MUT_ACTIONS.add('impsave');
 {const _ko=A.koreksi,_re=A.retur;A.koreksi=b=>{const x=S.tx.find(t=>t.id===b.dataset.v);if(x&&x.imp)return err('corErr','Transaksi impor data lama tidak bisa dikoreksi di kasir. Admin perbaiki di file lalu unggah ulang.');return _ko(b)};
  A.retur=b=>{const x=S.tx.find(t=>t.id===b.dataset.v);if(x&&x.imp)return err('corErr','Transaksi impor data lama tidak bisa diretur.');return _re(b)}}
+// ---- Admin Stock: pantau stok per toko ----
+const aMin=x=>/sarung tangan/i.test(x.c||'')?1:5;
+const aStockRows=tk=>withToko(tk,()=>{const b=S.baseT[tk];if(!b)return null;return active().map(x=>({x,s:stock(x.sku)}))});
+V.aStockMon=tk=>{const R=aStockRows(tk);const so=S.so[tk];const b=S.baseT[tk];
+  if(!R)return `<p class="mut" style="margin:0">Stok tampil setelah hasil SO toko ini dikunci.${so&&!so.locked?' SO sedang berjalan.':''}</p>`;
+  const f=S.asf||'urgent',q=(S.asq||'').toLowerCase().trim(),c=S.asc||'';const minus=R.filter(r=>r.s<0),urg=R.filter(r=>r.s>=0&&r.s<=aMin(r.x)),hab=R.filter(r=>r.s===0);
+  const tot=R.reduce((a,r)=>a+Math.max(0,r.s),0);const nil=R.reduce((a,r)=>a+(r.s>0&&r.x.hpp?r.s*r.x.hpp:0),0);
+  let L=f==='minus'?minus:f==='semua'?R:f==='ada'?R.filter(r=>r.s>0):urg;if(c)L=L.filter(r=>(r.x.c||'')===c);if(q)L=L.filter(r=>q.split(/\s+/).every(w=>(r.x.n+' '+r.x.sku).toLowerCase().includes(w)));
+  L=L.slice().sort((a,b)=>f==='semua'||f==='ada'?a.x.n.localeCompare(b.x.n):a.s-b.s);const shown=L.slice(0,400);
+  return `<div class="nx-kpis">${kpi('Stok awal',fdate(b),'hasil SO yang dikunci',1)}${kpi('Total stok',tot.toLocaleString('id-ID')+' pcs',R.filter(r=>r.s>0).length+' SKU ada stok')}${kpi('Perlu dipesan',urg.length,hab.length+' habis · sarung tangan ≤ 1, lainnya ≤ 5')}${kpi('Stok minus',minus.length,'perlu dicek ulang')}${nil?kpi('Nilai stok (HPP)',rp(nil),'stok × HPP patokan'):''}</div>
+  <div class="row" style="gap:8px;align-items:center;margin:10px 0 6px"><span class="mut" style="font-size:13px">${L.length} barang${L.length>shown.length?' (tampil '+shown.length+', persempit dengan cari)':''}</span><span class="sp"></span><button class="btn s" data-a="xlsstok" data-v="${esc(tk)}">Unduh stok (Excel)</button></div>
+  <div class="scroll" style="max-height:460px"><table class="t"><thead><tr><th>SKU</th><th>Barang</th><th>Kategori</th><th class="r">Stok</th><th>Status</th></tr></thead><tbody>${shown.map(r=>`<tr><td>${esc(r.x.sku)}</td><td>${esc(r.x.n)}</td><td class="mut">${esc(r.x.c||'')}</td><td class="r"><b>${r.s}</b></td><td>${r.s<0?'<span class="chip c-bad">Minus</span>':r.s===0?'<span class="chip c-bad">Habis</span>':r.s<=aMin(r.x)?'<span class="chip c-warn">Pesan</span>':'<span class="chip c-ok">Aman</span>'}</td></tr>`).join('')||'<tr><td colspan="5" class="mut">Tidak ada barang.</td></tr>'}</tbody></table></div>`};
+V.aStockBar=()=>{const f=S.asf||'urgent';const cats=[...new Set(active().map(x=>x.c).filter(Boolean))].sort();
+  return `<section class="nx-card"><div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><div class="nx-seg">${[['urgent','Perlu dipesan'],['minus','Minus'],['ada','Ada stok'],['semua','Semua']].map(([k,l])=>`<button data-a="asf" data-v="${k}" class="${f===k?'on':''}">${l}</button>`).join('')}</div>
+  <select class="f" id="asc" style="max-width:220px"><option value="">Semua kategori</option>${cats.map(c=>`<option${S.asc===c?' selected':''}>${esc(c)}</option>`).join('')}</select>
+  <input class="f" id="asq" value="${esc(S.asq||'')}" placeholder="Cari barang / SKU (berlaku untuk semua toko)" autocomplete="off" style="max-width:320px"></div></section>`};
+A.asf=b=>{S.asf=b.dataset.v};
+A.xlsstok=b=>{const tk=b.dataset.v;const R=aStockRows(tk);if(!R){toast('Stok toko ini belum ada');return true}
+  xls('Stok '+tk+' '+new Date(now()).toISOString().slice(0,10),[['SKU','Nama barang','Kategori','Stok (pcs)','Status','HPP','Nilai stok'],...R.sort((a,b)=>a.x.n.localeCompare(b.x.n)).map(r=>[r.x.sku,r.x.n,r.x.c||'',r.s,r.s<0?'Minus':r.s===0?'Habis':r.s<=aMin(r.x)?'Perlu dipesan':'Aman',r.x.hpp||'',r.x.hpp&&r.s>0?r.s*r.x.hpp:''])]);return true};
+document.addEventListener('input',e=>{if(e.target.id!=='asq')return;S.asq=e.target.value;clearTimeout(window._asqT);window._asqT=setTimeout(()=>{const p=e.target.selectionStart;render();const i=document.getElementById('asq');if(i){i.focus();try{i.setSelectionRange(p,p)}catch(_){}}},250)});
+document.addEventListener('change',e=>{if(e.target.id!=='asc')return;S.asc=e.target.value;render()});
 // ---- aksi ----
 const stampAdm=()=>{const n=ADM(),t0=now()-15000;for(const s of S.setor)if(s.ok&&!s.okBy)s.okBy=n;for(const c of S.closes)if(c.ok&&!c.okBy)c.okBy=n;for(const p of S.pending){if(p.done&&!p.okBy)p.okBy=n;if(p.done&&!p.res)p.res='DISETUJUI'};for(const m of S.mut)if((m.st==='SETUJU'||m.st==='TOLAK')&&(m.okBy==='Admin'||!m.okBy)&&(m.okT||0)>t0)m.okBy=n};
 for(const a of MUT_ACTIONS){const f=A[a];if(f)A[a]=b=>{const r=f(b);if(S.adminOn)stampAdm();return r}}
