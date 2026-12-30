@@ -147,3 +147,10 @@ h1{font-weight:800}
 .nx-picrow{display:flex;flex-direction:column;gap:4px;padding:10px 0;border-bottom:1px solid var(--line)}.nx-picrow:last-child{border-bottom:0}
 .nx-picrow .h{display:flex;gap:8px;align-items:baseline;font-size:15px}.nx-picrow .h span{flex:1;font-weight:700}.nx-picrow .h b{font-size:17px}
 .nx-picrow .m{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--mut)}.nx-picrow .m b{color:var(--ink,#111);font-weight:700}
+.nx-chartw{position:relative;padding-top:22px}.nx-chartw.dense{padding-top:40px}
+.nx-b{position:relative}.nx-bv{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);margin-bottom:3px;font-size:11px;font-weight:700;color:var(--ink,#111);white-space:nowrap;pointer-events:none}
+.nx-chartw.dense .nx-bv{font-size:9.5px;transform:translateX(-50%) rotate(-90deg);transform-origin:center;bottom:calc(100% + 14px);margin:0}
+.nx-line{position:absolute;left:0;right:0;bottom:1px;width:100%;pointer-events:none}.nx-chartw .nx-line{top:auto}
+.nx-dots{position:absolute;left:0;right:0;bottom:1px;pointer-events:none}.nx-dots i{position:absolute;width:7px;height:7px;margin:0 0 -3.5px -3.5px;border-radius:50%;background:#F0A202;border:1.5px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.08)}
+.nx-b{overflow:visible!important}.nx-b>i:last-child{border-radius:4px 4px 0 0}
+.nx-bv{text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 2px #fff;z-index:3}
