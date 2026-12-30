@@ -159,3 +159,4 @@ h1{font-weight:800}
 .nx-chartw.dense .nx-bv{writing-mode:vertical-rl;transform:translateX(-50%) rotate(180deg);bottom:100%;margin-bottom:4px;font-size:10px}
 [role="group"][aria-label="Nama admin"]{display:none!important}
 .hm-seg{flex-wrap:wrap}.hm-seg button{white-space:nowrap;flex:0 0 auto}
+.nx-top20{display:flex;flex-direction:column;gap:7px;max-height:520px;overflow:auto;padding-right:4px}.nx-top20 .nx-top{gap:2px}.nx-top20 .nx-top>div:first-child{font-size:13px}.nx-top20 .nx-prog{height:6px;margin-top:2px}.nx-top20 small{font-size:11px}

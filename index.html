@@ -342,6 +342,7 @@ h1{font-weight:800}
 .nx-chartw.dense .nx-bv{writing-mode:vertical-rl;transform:translateX(-50%) rotate(180deg);bottom:100%;margin-bottom:4px;font-size:10px}
 [role="group"][aria-label="Nama admin"]{display:none!important}
 .hm-seg{flex-wrap:wrap}.hm-seg button{white-space:nowrap;flex:0 0 auto}
+.nx-top20{display:flex;flex-direction:column;gap:7px;max-height:520px;overflow:auto;padding-right:4px}.nx-top20 .nx-top{gap:2px}.nx-top20 .nx-top>div:first-child{font-size:13px}.nx-top20 .nx-prog{height:6px;margin-top:2px}.nx-top20 small{font-size:11px}
 
 </style>
 
@@ -988,7 +989,7 @@ V.widget=()=>{const tks=S.adminOn?TKS():[S.toko];const W=widgetData(tks);const t
   const day=new Date(now()).getDate();const daily=[];for(let i=1;i<=dim();i++){const a=+new Date(W.n.getFullYear(),W.n.getMonth(),i),b=a+864e5;daily.push({v:W.per.map(p=>p.L.filter(x=>x.t>=a&&x.t<b).reduce((s,x)=>s+x.total,0)),tip:i+' '+BULAN[W.n.getMonth()],hi:i===day,fut:a>now()})}
   const monthly=BULAN.map((m,i)=>{const a=+new Date(W.n.getFullYear(),i,1),b=+new Date(W.n.getFullYear(),i+1,1);return {v:W.per.map(p=>p.L.filter(x=>x.t>=a&&x.t<b).reduce((s,x)=>s+x.total,0)),tip:m+' '+W.n.getFullYear(),fut:a>now()}});
   const top={};for(const p of W.per)for(const [k,q] of Object.entries(p.m.items)){top[k]=top[k]||{q:0,by:{}};top[k].q+=q;top[k].by[p.tk]=(top[k].by[p.tk]||0)+q}
-  const tl5=Object.entries(top).sort((a,b)=>b[1].q-a[1].q).slice(0,6);const tmx=tl5[0]?tl5[0][1].q:1;
+  const tl5=Object.entries(top).sort((a,b)=>b[1].q-a[1].q).slice(0,20);const tmx=tl5[0]?tl5[0][1].q:1;
   const hours=[];for(let h=8;h<=21;h++){const a=W.P0.a+h*36e5,b=a+36e5;hours.push({v:W.per.map(p=>p.L.filter(x=>x.t>=a&&x.t<b&&x.status!=='PEMBALIK').length+lossOf(p.tk).filter(l=>l.t>=a&&l.t<b).length),tip:String(h).padStart(2,'0')+'.00'})}
   const col=two?['#0F172A','#B53F48']:['var(--acc)'];
   const head=`<div class="nx-head"><div><span class="mut">${new Date(now()).toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}${S.adminOn?' · Admin':''}</span><h1>Widget${two?' kedua toko':' · '+esc(tks[0])}</h1></div><span class="sp"></span>${S.adminOn?tokoBar():''}</div>`;
@@ -996,7 +997,7 @@ V.widget=()=>{const tks=S.adminOn?TKS():[S.toko];const W=widgetData(tks);const t
   ${two?`<div class="nx-split">${W.per.map(p=>`<span><b>${esc(p.tk)}</b> hari ini ${rp(p.d.omzet)} · ${p.d.n} transaksi · bulan ini ${rp(p.m.omzet)}</span>`).join('')}</div>`:''}
   <div class="nx-g2">${card('Penjualan harian',BULAN[W.n.getMonth()]+' '+W.n.getFullYear()+(two?' · ditumpuk per toko':''),bars(daily,{label:'Grafik omzet harian bulan ini',col})+`<div class="nx-ax"><span>1</span><span>${Math.round(dim()/2)}</span><span>${dim()}</span></div>`+(two?legend():''))}
   ${card('Penjualan bulanan',String(W.n.getFullYear()),bars(monthly,{label:'Grafik omzet bulanan tahun ini',col})+`<div class="nx-ax nx-ax12">${BULAN.map(m=>`<span>${m}</span>`).join('')}</div>`+(two?legend():''))}</div>
-  <div class="nx-g3">${card('Barang terlaris bulan ini','pcs',tl5.map(([k,o],i)=>`<div class="nx-top"><div><b>${i+1}</b><span>${esc(nmOf(k))}</span><b>${o.q}</b></div><div class="nx-prog"><i style="width:${Math.max(4,o.q/tmx*100)}%"></i></div>${two?`<small class="mut">${tks.map(t=>t+' '+(o.by[t]||0)).join(' · ')}</small>`:''}</div>`).join('')||'<p class="mut">Belum ada penjualan bulan ini.</p>')}
+  <div class="nx-g3">${card('Barang terlaris bulan ini','20 teratas · pcs',!tl5.length?'<p class="mut">Belum ada penjualan bulan ini.</p>':'<div class="nx-top20">'+tl5.map(([k,o],i)=>`<div class="nx-top"><div><b>${i+1}</b><span>${esc(nmOf(k))}</span><b>${o.q}</b></div><div class="nx-prog"><i style="width:${Math.max(4,o.q/tmx*100)}%"></i></div>${two?`<small class="mut">${tks.map(t=>t+' '+(o.by[t]||0)).join(' · ')}</small>`:''}</div>`).join('')+'</div>')}
   ${card('Trafik pengunjung','per jam hari ini · transaksi + loss sale',bars(hours,{label:'Grafik pengunjung per jam',h:140,col,fmt:v=>String(v)})+`<div class="nx-ax"><span>08</span><span>12</span><span>16</span><span>21</span></div>`+(two?legend():''))}
   ${card('Target · '+BULAN[W.n.getMonth()],'',W.per.map(p=>{const t=tgt(p.tk);return `<div class="nx-tg"><div><b>${esc(p.tk)}</b><span>${rp(p.m.omzet)}${t?' / '+rp(t)+' · '+pct(p.m.omzet,t)+'%':''}</span></div><div class="nx-prog"><i style="width:${t?pct(p.m.omzet,t):0}%"></i></div><small class="mut">${t?(p.m.omzet>=t?'Target tercapai':'Kurang '+rp(t-p.m.omzet)+' · perlu '+rp((t-p.m.omzet)/Math.max(1,dim()-day+1))+'/hari'):'Isi TARGET_'+(p.tk==='Toko Atas'?'TOKO_ATAS':'SPORTSMART')+' di tab PENGATURAN'}</small></div>`}).join(''))}</div>`};
 
