@@ -157,3 +157,4 @@ h1{font-weight:800}
 .nx-cashrow{margin:12px 0}
 .nx-chartw.dense{padding-top:66px}
 .nx-chartw.dense .nx-bv{writing-mode:vertical-rl;transform:translateX(-50%) rotate(180deg);bottom:100%;margin-bottom:4px;font-size:10px}
+[role="group"][aria-label="Nama admin"]{display:none!important}
