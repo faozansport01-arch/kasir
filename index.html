@@ -337,6 +337,7 @@ h1{font-weight:800}
 .nx-dots{position:absolute;left:0;right:0;bottom:1px;pointer-events:none}.nx-dots i{position:absolute;width:7px;height:7px;margin:0 0 -3.5px -3.5px;border-radius:50%;background:#F0A202;border:1.5px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.08)}
 .nx-b{overflow:visible!important}.nx-b>i:last-child{border-radius:4px 4px 0 0}
 .nx-bv{text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 2px #fff;z-index:3}
+.nx-cashrow{margin:12px 0}
 
 </style>
 
@@ -1417,6 +1418,14 @@ V.picHari=(L,names)=>{if(!L.length||!names.length)return '';const D={};for(const
   <div class="scroll" style="max-height:340px"><table class="t"><thead><tr><th>Tanggal</th>${names.map(k=>`<th class="r">${esc(k)}</th>`).join('')}<th class="r">Total</th></tr></thead><tbody>${days.map(d=>{const o=D[d];const mx=Math.max(...names.map(k=>o[k]||0));return `<tr><td>${fd(d)}</td>${names.map(k=>`<td class="r${o[k]&&o[k]===mx&&names.length>1?' nx-pmx':''}">${o[k]?rp(o[k]):'<span class="mut">—</span>'}${o['#'+k]?`<div class="mut" style="font-size:11px">${o['#'+k]} trx</div>`:''}</td>`).join('')}<td class="r"><b>${rp(o._)}</b></td></tr>`}).join('')}</tbody></table></div></div>`};
 A.xlspich=()=>{const P=period();const L=TX().filter(x=>inP(x,P));const st=stats(L);const names=Object.keys(st.pic).sort((a,b)=>st.pic[b]-st.pic[a]);const D={};for(const x of L){const d=dkey(x.t);const o=D[d]||(D[d]={});o[pic(x)]=(o[pic(x)]||0)+x.total}
   xls('Pendapatan per PIC per hari '+S.toko+' '+P.label,[['Tanggal',...names,'Total'],...Object.keys(D).sort().map(d=>[d.split('-').reverse().join('/'),...names.map(k=>D[d][k]||0),names.reduce((s,k)=>s+(D[d][k]||0),0)]),['TOTAL',...names.map(k=>st.pic[k]),st.omzet]]);return true};
+// ---- Admin: sisa uang cash tiap toko ----
+const cashNowOf=tk=>{const K=S.kas&&S.kas[tk];if(K)return {v:kasSys(K),open:1,t:K.t,by:K.by,modal:K.modal};const c=(S.closes||[]).filter(x=>x.toko===tk).sort((a,b)=>b.t-a.t)[0];return c?{v:c.fis,open:0,t:c.t,by:c.by}:null};
+V.cashCards=tks=>{const L=tks.map(tk=>{const c=cashNowOf(tk);const ps=S.setor.filter(s=>s.toko===tk&&!s.ok);const pend=ps.reduce((a,s)=>a+s.amt,0);
+    return kpi('Sisa cash · '+esc(tk),c?rp(c.v):'—',c?(c.open?'kas buka · '+esc(c.by)+' sejak '+hm(c.t)+' · uang yang harus ada di laci':'kas tutup · uang fisik saat tutup kas '+fdate(c.t)+' '+hm(c.t)+' ('+esc(c.by)+')')+(pend?' · setoran menunggu diterima '+rp(pend):''):'belum ada kas',1)});
+  const tot=tks.map(cashNowOf).reduce((a,c)=>a+(c?c.v:0),0);
+  return `<div class="nx-kpis nx-cashrow">${L.join('')}${tks.length>1?kpi('Total sisa cash kedua toko',rp(tot),'belum disetor ke kantor'):''}</div>`};
+{const _vaPc=V.aPenjualan;V.aPenjualan=()=>{const h=_vaPc();const i=h.indexOf('<div class="nx-kpis');return i<0?h:h.slice(0,i)+V.cashCards(TKS())+h.slice(i)}}
+{const _vwA=V.widget;V.widget=()=>{const h=_vwA();if(!S.adminOn)return h;const i=h.indexOf('<div class="nx-g2">');const c=V.cashCards(TKS());return i<0?h+c:h.slice(0,i)+c+h.slice(i)}}
 // ---- aksi ----
 const stampAdm=()=>{const n=ADM(),t0=now()-15000;for(const s of S.setor)if(s.ok&&!s.okBy)s.okBy=n;for(const c of S.closes)if(c.ok&&!c.okBy)c.okBy=n;for(const p of S.pending){if(p.done&&!p.okBy)p.okBy=n;if(p.done&&!p.res)p.res='DISETUJUI'};for(const m of S.mut)if((m.st==='SETUJU'||m.st==='TOLAK')&&(m.okBy==='Admin'||!m.okBy)&&(m.okT||0)>t0)m.okBy=n};
 for(const a of MUT_ACTIONS){const f=A[a];if(f)A[a]=b=>{const r=f(b);if(S.adminOn)stampAdm();return r}}

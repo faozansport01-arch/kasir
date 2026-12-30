@@ -154,3 +154,4 @@ h1{font-weight:800}
 .nx-dots{position:absolute;left:0;right:0;bottom:1px;pointer-events:none}.nx-dots i{position:absolute;width:7px;height:7px;margin:0 0 -3.5px -3.5px;border-radius:50%;background:#F0A202;border:1.5px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.08)}
 .nx-b{overflow:visible!important}.nx-b>i:last-child{border-radius:4px 4px 0 0}
 .nx-bv{text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 2px #fff;z-index:3}
+.nx-cashrow{margin:12px 0}
