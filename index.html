@@ -1074,7 +1074,7 @@ V.aApproval=()=>{const tks=TKS();let dev='';const parts=tks.map((tk,ix)=>withTok
     h=h.replace(/^[\s\S]*?<div class="accbar">/,'<div class="accbar">');const i=h.indexOf('<h2 style="font-size:20px">Perangkat baru</h2>');
     if(i>=0){const s0=h.lastIndexOf('<section',i);const s1=h.indexOf('<section',h.indexOf('</details>',i));if(s1>0){if(!dev)dev=h.slice(s0,s1);h=h.slice(0,s0)+h.slice(s1)}}
     return atk(tk,`<section class="nx-card nx-store"><div class="nx-ch"><h2>${esc(tk)}</h2></div>${h}</section>`)}));
-  return `<div class="nx-head"><div><span class="mut">Admin · ${esc(tks.join(' + '))}</span><h1>Approval</h1></div><span class="sp"></span>${tokoBar()}</div><p class="mut" style="margin:0 0 10px">Semua keputusan tercatat atasnama Admin.</p>${dev}${parts.join('')}`};
+  return `<div class="nx-head"><div><span class="mut">Admin · ${esc(tks.join(' + '))}</span><h1>Approval</h1></div><span class="sp"></span>${tokoBar()}</div><p class="mut" style="margin:0 0 10px">Semua keputusan tercatat atas nama Admin.</p>${dev}${parts.join('')}`};
 V.aLaporan=()=>{const P=period();const tks=TKS();const n=new Date(now());const y=n.getFullYear();
   const monthly=BULAN.map((m,i)=>{const a=+new Date(y,i,1),b=+new Date(y,i+1,1);return {v:tks.map(tk=>TXT(tk).filter(x=>x.t>=a&&x.t<b).reduce((s,x)=>s+x.total,0)),tip:m+' '+y,fut:a>now()}});
   const L=tks.flatMap(tk=>TXT(tk).filter(x=>inP(x,P)));const st=stats(L);
