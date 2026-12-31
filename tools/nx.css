@@ -160,3 +160,10 @@ h1{font-weight:800}
 [role="group"][aria-label="Nama admin"]{display:none!important}
 .hm-seg{flex-wrap:wrap}.hm-seg button{white-space:nowrap;flex:0 0 auto}
 .nx-top20{display:flex;flex-direction:column;gap:7px;max-height:520px;overflow:auto;padding-right:4px}.nx-top20 .nx-top{gap:2px}.nx-top20 .nx-top>div:first-child{font-size:13px}.nx-top20 .nx-prog{height:6px;margin-top:2px}.nx-top20 small{font-size:11px}
+.nx-txref{display:block;font-size:11px;color:var(--mut);margin-top:2px;line-height:1.3}
+tr.nx-tx-rev td{background:#FDF1F1}tr.nx-tx-rev td.r{color:#B4121A}
+tr.nx-tx-kor td{background:#FBF7EE;color:#7A6F5F}tr.nx-tx-kor td.r b,tr.nx-tx-kor td.r:nth-child(8){text-decoration:line-through}
+tr.nx-tx-ulang td{background:#EEF6FB}tr.nx-tx-wait td{background:#FFF7E6}
+.chip.c-info{background:#E1F0FA;color:#155E8A}
+@media (min-width:901px){.pos .cart{position:sticky!important;top:12px!important;max-height:calc(100vh - 24px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}}
+@media (min-width:901px){.pos .cart .payb{position:sticky;bottom:0;z-index:2}}
