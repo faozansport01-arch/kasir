@@ -41,14 +41,14 @@ dv(['C'],['Sportsmart','Toko Atas'],'Pilih toko');dv(['D'],['Riris','Syifa','Gal
 dv(['H'],['PCS','KEMASAN'],'PCS atau KEMASAN');dv(['K','L'],['Tunai','QRIS','TF grosir','TF reguler'],'Cara bayar');dv(['O'],['Eceran','Grosir'],'Eceran atau Grosir')
 k=wb.create_sheet('Kas lama')
 KH=['TANGGAL','JAM','TOKO','JENIS','OLEH','JUMLAH','KETERANGAN'];KW=[13,8,13,14,14,14,40]
-kn={'TANGGAL':'Wajib. dd/mm/yyyy (1–26 Des 2026).','JAM':'Opsional hh:mm.','TOKO':'Wajib: Sportsmart atau Toko Atas.','JENIS':'Wajib: Setoran (setor tunai ke kantor) atau Pengeluaran (biaya toko dari laci).','OLEH':'Nama kasir/penyetor.','JUMLAH':'Wajib. Rupiah (kolom KELUAR lama).','KETERANGAN':'Mis. setor minggu ke-1, beli galon, parkir.'}
+kn={'TANGGAL':'Wajib. dd/mm/yyyy (1–26 Des 2026).','JAM':'Opsional hh:mm.','TOKO':'Wajib: Sportsmart atau Toko Atas.','JENIS':'Wajib: Setoran (setor tunai ke kantor). Petty cash/pengeluaran tidak dicatat di aplikasi ini.','OLEH':'Nama kasir/penyetor.','JUMLAH':'Wajib. Rupiah (kolom KELUAR lama).','KETERANGAN':'Mis. setor minggu ke-1, beli galon, parkir.'}
 for i,(h,w) in enumerate(zip(KH,KW),1):
     c=k.cell(1,i,h);c.font=Font(name=F,bold=True,color='FFFFFF',size=10);c.alignment=Alignment(horizontal='center',vertical='center');c.fill=PatternFill('solid',fgColor='B42318' if h in ('TANGGAL','TOKO','JENIS','JUMLAH') else '1F2937');c.comment=Comment(kn[h],'Kasir Faozansport');k.column_dimensions[CL(i)].width=w
 k.freeze_panes='A2';k.row_dimensions[1].height=24
 for r in range(2,1002):
     k.cell(r,1).number_format='dd/mm/yyyy';k.cell(r,2).number_format='hh:mm';k.cell(r,6).number_format='#,##0'
     for c in range(1,8):k.cell(r,c).font=base
-for col,vals,msg in [('C',['Sportsmart','Toko Atas'],'Pilih toko'),('D',['Setoran','Pengeluaran'],'Setoran atau Pengeluaran'),('E',['Riris','Syifa','Galih','Adhon','Melinda','Aries','Dava'],'Nama (boleh ketik lain)')]:
+for col,vals,msg in [('C',['Sportsmart','Toko Atas'],'Pilih toko'),('D',['Setoran'],'Setoran'),('E',['Riris','Syifa','Galih','Adhon','Melinda','Aries','Dava'],'Nama (boleh ketik lain)')]:
     d=DataValidation(type='list',formula1='"'+','.join(vals)+'"',allow_blank=True,showErrorMessage=False);d.prompt=msg;d.showInputMessage=True;k.add_data_validation(d);d.add(f'{col}2:{col}1001')
 p=wb.create_sheet('Petunjuk');p.column_dimensions['A'].width=4;p.column_dimensions['B'].width=120
 T=[('Template Impor Penjualan · Kasir Faozansport',1),
@@ -66,10 +66,10 @@ T=[('Template Impor Penjualan · Kasir Faozansport',1),
 ('     a) Nota beberapa barang, tiap barang dibayar dengan cara berbeda: isi NO NOTA yang sama di baris-baris itu, CARA BAYAR sesuai masing-masing baris.',0),
 ('     b) Satu barang/nota dibayar sebagian-sebagian (mis. total 200.000 = 150.000 Tunai + 50.000 QRIS): CARA BAYAR = Tunai, BAYAR KE-2 = QRIS, JUMLAH BAYAR KE-2 = 50000. Sisa 150.000 otomatis jadi Tunai.',0),
 ('        Kalau notanya beberapa baris, isi NO NOTA sama dan tulis BAYAR KE-2 + JUMLAH BAYAR KE-2 di SATU baris saja.',0),
-('7. ONGKIR: kalau nota disertai ongkos kirim yang ditagih ke pembeli, isi kolom ONGKIR sekali per nota. Ongkir ditambahkan ke uang masuk (cara bayar) tapi TIDAK dihitung sebagai omzet barang. Kalau ongkir dibayarkan ke kurir dari laci, catat sebagai Pengeluaran di sheet Kas lama.',0),
+('7. ONGKIR: kalau nota disertai ongkos kirim yang ditagih ke pembeli, isi kolom ONGKIR sekali per nota. Ongkir ditambahkan ke uang masuk (cara bayar) tapi TIDAK dihitung sebagai omzet barang. Pembayaran ke kurir tidak perlu dicatat di file ini.',0),
 ('8. Kolom TOTAL (cek) terisi otomatis. Bandingkan jumlahnya dengan TOTAL HARGA di spreadsheet lama sebelum diimpor.',0),
 ('9. Simpan sebagai .xlsx (Google Sheets: File › Download › Microsoft Excel).',0),
-('10. KAS LAMA (opsional, sheet "Kas lama"): salin isi kolom KELUAR lama satu baris per catatan. JENIS = Setoran (setor tunai ke kantor) atau Pengeluaran (biaya toko dari laci: galon, parkir, dll). Hanya untuk laporan (tabel pengeluaran & setoran di laporan karyawan), TIDAK mengubah kas. Setoran langsung berstatus Diterima (data lama).',0),
+('10. KAS LAMA (opsional, sheet "Kas lama"): isi setoran tunai ke kantor dari kolom KELUAR lama, satu baris per setoran, JENIS = Setoran. Petty cash/pengeluaran toko TIDAK dicatat di aplikasi ini (baris Pengeluaran dilewati). Hanya untuk laporan, TIDAK mengubah kas. Setoran langsung berstatus Diterima (data lama).',0),
 ('',0),('Cara impor di aplikasi',1),
 ('1. Buka aplikasi di perangkat admin › Laporan (atau Penjualan) › tombol "⇪ Impor penjualan lama" › Pilih file Excel.',0),
 ('2. Cek pratinjau: jumlah transaksi dan omzet per toko + per cara bayar, omzet per hari (cocokkan dengan spreadsheet lama), baris yang dilewati, nama barang yang tidak ketemu atau dicocokkan mirip.',0),
@@ -94,7 +94,7 @@ for i,row in enumerate(ex,1):
 for j,w in enumerate(W[:17],1):c.column_dimensions[CL(j)].width=w
 c.cell(8,1,'Baris 2–3 = 1 transaksi (jam, PIC, cara bayar sama). Baris 4–5 = split cara (a) karena NO NOTA sama. Baris 6 = split cara (b). Baris 7 = transaksi dengan ongkir.').font=Font(name=F,size=10,italic=True)
 c.cell(10,1,'Contoh sheet Kas lama:').font=Font(name=F,size=10,bold=True)
-for i,row in enumerate([KH,['07/12/2026','20:30','Sportsmart','Setoran','Riris',1500000,'setor minggu ke-1'],['08/12/2026','10:00','Toko Atas','Pengeluaran','Adhon',20000,'beli galon']],11):
+for i,row in enumerate([KH,['07/12/2026','20:30','Sportsmart','Setoran','Riris',1500000,'setor minggu ke-1'],['14/12/2026','20:30','Toko Atas','Setoran','Adhon',2000000,'setor minggu ke-2']],11):
     for j,v in enumerate(row,1):
         d=c.cell(i,j,v);d.font=Font(name=F,size=10,bold=(i==11),color='FFFFFF' if i==11 else '000000')
         if i==11:d.fill=PatternFill('solid',fgColor='1F2937')
