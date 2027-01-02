@@ -1260,7 +1260,7 @@ function impKasParse(rows){const H=(rows[0]||[]).map(h=>impNorm(h));const col=(.
     const tk=/atas/i.test(g(R,C.tk))?'Toko Atas':/sport|bawah/i.test(g(R,C.tk))?'Sportsmart':null;if(!tk){out.err.push({r:no,m:'Kas lama: TOKO harus Sportsmart atau Toko Atas'});continue}
     const t=impDate(R[C.tg],C.jm<0?'':R[C.jm]);if(!t){out.err.push({r:no,m:'Kas lama: TANGGAL/JAM tidak terbaca'});continue}
     const so=S.so&&S.so[tk];const cut=so&&so.start?so.start:new Date(2026,11,27).getTime();if(t>=cut){out.err.push({r:no,m:'Kas lama: tanggal sudah masuk masa SO/aplikasi baru'});continue}
-    const jn=/setor/i.test(g(R,C.jn))?'setor':null;if(!jn){if(/keluar|pengeluaran|biaya|beli|petty/i.test(g(R,C.jn)))continue;out.err.push({r:no,m:'Kas lama: JENIS harus Setoran'});continue}
+    const jn=/setor/i.test(g(R,C.jn))?'setor':/keluar|pengeluaran|biaya|beli|petty/i.test(g(R,C.jn))?'out':null;if(!jn){out.err.push({r:no,m:'Kas lama: JENIS harus Setoran atau Pengeluaran'});continue}
     const amt=num(g(R,C.am));if(amt<=0){out.err.push({r:no,m:'Kas lama: JUMLAH harus lebih dari 0'});continue}
     const by=g(R,C.by),why=g(R,C.kt);let id='IMP-K-'+pre(tk)+'-'+impHash(jn+'|'+tk+'|'+t+'|'+amt+'|'+by+'|'+why);while(seen[id])id+='x';seen[id]=1;
     const rec={id,toko:tk,kasId:null,amt,why:why||(jn==='setor'?'Setoran (data lama)':'Pengeluaran (data lama)'),t,by:by||'—',imp:1};if(jn==='setor'){rec.ok=true;rec.okBy='Data lama'}out[jn].push(rec)}
@@ -1452,14 +1452,14 @@ A.atf=b=>{S.atf=b.dataset.v};
 {const _ku=A.korulang;A.korulang=b=>{const r=_ku(b);if(S.cart.length)S.korFrom=b.dataset.v;return r};
  const _by=A.bayar;A.bayar=b=>{const n0=S.tx.length,kf=S.korFrom;const r=_by(b);if(S.tx.length>n0&&kf){S.tx[S.tx.length-1].ulangDari=kf;S.korFrom=null}return r}}
 // ---- Hapus riwayat petty cash (pengeluaran manual + impor Kas lama), bayar kurir ongkir tetap ----
-const pettyOf=tk=>S.out.filter(o=>o.toko===tk&&!o.ongkir);
+const pettyOf=tk=>S.out.filter(o=>o.toko===tk&&!o.ongkir&&!o.imp);
 V.pettyCard=tks=>{const L=tks.map(tk=>[tk,pettyOf(tk)]).filter(([t,a])=>a.length);if(!L.length)return '';
-  return `<section class="nx-card" id="pettyCard"><div class="nx-ch"><h2>Riwayat petty cash lama</h2><span class="mut">petty cash sekarang dicatat di luar aplikasi</span></div>
-  ${L.map(([tk,a])=>`<div class="row" style="gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)"><span><b>${esc(tk)}</b> · ${a.length} catatan · ${rp(a.reduce((s,o)=>s+o.amt,0))}${a.some(o=>o.imp)?' · termasuk '+a.filter(o=>o.imp).length+' hasil impor Kas lama':''}</span><span class="sp"></span><button class="btn s d" data-a="pettydel" data-v="${esc(tk)}">Hapus riwayat ${esc(tk)}</button></div>
+  return `<section class="nx-card" id="pettyCard"><div class="nx-ch"><h2>Petty cash yang diinput di kasir</h2><span class="mut">petty cash sekarang dicatat di luar aplikasi</span></div>
+  ${L.map(([tk,a])=>`<div class="row" style="gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)"><span><b>${esc(tk)}</b> · ${a.length} catatan · ${rp(a.reduce((s,o)=>s+o.amt,0))}</span><span class="sp"></span><button class="btn s d" data-a="pettydel" data-v="${esc(tk)}">Hapus riwayat ${esc(tk)}</button></div>
     <details><summary class="mut" style="cursor:pointer;font-size:13px">Lihat catatannya</summary><div class="mut" style="font-size:13px">${a.slice().sort((x,y)=>y.t-x.t).slice(0,60).map(o=>fdate(o.t)+' '+hm(o.t)+' · '+esc(o.why||'')+' · '+esc(o.by||'')+' · '+rp(o.amt)).join('<br>')}</div></details>`).join('')}
-  <p class="mut" style="font-size:12px;margin:8px 0 0">Catatan <b>bayar kurir dari ongkir</b> tidak ikut dihapus. Penghapusan tidak bisa dibatalkan.</p></section>`};
+  <p class="mut" style="font-size:12px;margin:8px 0 0">Yang dihapus hanya petty cash yang diinput di kasir. Riwayat hasil <b>upload/impor Kas lama</b> dan <b>bayar kurir dari ongkir</b> tidak ikut dihapus. Penghapusan tidak bisa dibatalkan.</p></section>`};
 A.pettydel=b=>{const tk=b.dataset.v;if(!S.adminOn)return;const a=pettyOf(tk);if(!a.length)return true;
-  if(!confirm('Hapus '+a.length+' catatan petty cash '+tk+' ('+rp(a.reduce((s,o)=>s+o.amt,0))+')?\n\nCatatan bayar kurir dari ongkir tidak ikut dihapus.\nPenghapusan ini permanen dan tidak bisa dibatalkan.'))return true;
+  if(!confirm('Hapus '+a.length+' catatan petty cash '+tk+' ('+rp(a.reduce((s,o)=>s+o.amt,0))+')?\n\nRiwayat hasil upload/impor dan bayar kurir dari ongkir tidak ikut dihapus.\nPenghapusan ini permanen dan tidak bisa dibatalkan.'))return true;
   const ids=new Set(a.map(o=>o.id));S.out=S.out.filter(o=>!ids.has(o.id));toast(a.length+' catatan petty cash '+tk+' dihapus. Sedang dikirim ke server.')};
 MUT_ACTIONS.add('pettydel');
 // ---- aksi ----
