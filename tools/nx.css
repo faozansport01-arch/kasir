@@ -167,3 +167,4 @@ tr.nx-tx-ulang td{background:#EEF6FB}tr.nx-tx-wait td{background:#FFF7E6}
 .chip.c-info{background:#E1F0FA;color:#155E8A}
 @media (min-width:901px){.pos .cart{position:sticky!important;top:12px!important;max-height:calc(100vh - 24px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}}
 @media (min-width:901px){.pos .cart .payb{position:sticky;bottom:0;z-index:2}}
+.nx-riw{max-height:480px;overflow-y:auto;overscroll-behavior:contain}.nx-riw thead th{position:sticky;top:0;background:var(--card,#fff);z-index:1}
